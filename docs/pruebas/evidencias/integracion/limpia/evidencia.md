@@ -1,8 +1,8 @@
 # Evidencia de integración — BD limpia
 
-- Base de datos: `mesalibre_limpia_20261202165236` (turnos existentes al verificar: 2)
+- Base de datos: `mesalibre_limpia_20261202172715` (turnos existentes al verificar: 2)
 - Migraciones aplicadas (reservas): reservas.0001_initial, reservas.0002_turno_cerrado_en
-- Turno de prueba: #2 · 2030-08-15 12:36 · 2 cupos
+- Turno de prueba: #2 · 2034-01-26 16:46 · 2 cupos
 - **Resultado: OK**
 
 ## Esperado vs. obtenido
@@ -44,7 +44,7 @@ Resultado: `{"reasignaciones": 1, "entregas": 1, "pendientes": 1, "en_espera": 0
 
 ## Peticiones y respuestas HTTP
 
-### 1. token admin — `POST /api/v1/auth/token/` → **200** (932.3 ms)
+### 1. token admin — `POST /api/v1/auth/token/` → **200** (1159.9 ms)
 
 Petición:
 ```json
@@ -60,7 +60,7 @@ Respuesta:
 }
 ```
 
-### 2. token personal — `POST /api/v1/auth/token/` → **200** (1031.9 ms)
+### 2. token personal — `POST /api/v1/auth/token/` → **200** (968.7 ms)
 
 Petición:
 ```json
@@ -76,7 +76,7 @@ Respuesta:
 }
 ```
 
-### 3. token ana — `POST /api/v1/auth/token/` → **200** (926.8 ms)
+### 3. token ana — `POST /api/v1/auth/token/` → **200** (1015.3 ms)
 
 Petición:
 ```json
@@ -92,7 +92,7 @@ Respuesta:
 }
 ```
 
-### 4. token bruno — `POST /api/v1/auth/token/` → **200** (986.2 ms)
+### 4. token bruno — `POST /api/v1/auth/token/` → **200** (922.5 ms)
 
 Petición:
 ```json
@@ -108,7 +108,7 @@ Respuesta:
 }
 ```
 
-### 5. token camila — `POST /api/v1/auth/token/` → **200** (991.6 ms)
+### 5. token camila — `POST /api/v1/auth/token/` → **200** (937.8 ms)
 
 Petición:
 ```json
@@ -124,13 +124,13 @@ Respuesta:
 }
 ```
 
-### 6. crear turno (2 cupos) — `POST /api/v1/turnos/` → **201** (76.9 ms)
+### 6. crear turno (2 cupos) — `POST /api/v1/turnos/` → **201** (66.5 ms)
 
 Petición:
 ```json
 {
-  "fecha": "2030-08-15",
-  "hora": "12:36",
+  "fecha": "2034-01-26",
+  "hora": "16:46",
   "cupos_totales": 2
 }
 ```
@@ -138,11 +138,11 @@ Respuesta:
 ```json
 {
   "id": 2,
-  "fecha": "2030-08-15",
-  "hora": "12:36:00",
+  "fecha": "2034-01-26",
+  "hora": "16:46:00",
   "cupos_totales": 2,
   "estado": "ABIERTO",
-  "inicio": "2030-08-15T12:36:00-05:00",
+  "inicio": "2034-01-26T16:46:00-05:00",
   "admite_solicitudes": true,
   "entregados": 0,
   "pendientes_retiro": 0,
@@ -152,7 +152,7 @@ Respuesta:
 }
 ```
 
-### 7. solicitud de Ana — `POST /api/v1/turnos/2/solicitudes/` → **201** (75.9 ms)
+### 7. solicitud de Ana — `POST /api/v1/turnos/2/solicitudes/` → **201** (73.1 ms)
 
 Respuesta:
 ```json
@@ -160,8 +160,8 @@ Respuesta:
   "id": 1,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -170,13 +170,13 @@ Respuesta:
     "nombre": "Ana"
   },
   "estado": "CONFIRMADA",
-  "solicitada_en": "2026-12-02T16:52:56.852965-05:00",
-  "confirmada_en": "2026-12-02T16:52:56.852965-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.726152-05:00",
+  "confirmada_en": "2026-12-02T17:27:35.726152-05:00",
   "posicion_en_espera": null
 }
 ```
 
-### 8. solicitud de Bruno — `POST /api/v1/turnos/2/solicitudes/` → **201** (87.7 ms)
+### 8. solicitud de Bruno — `POST /api/v1/turnos/2/solicitudes/` → **201** (90.2 ms)
 
 Respuesta:
 ```json
@@ -184,8 +184,8 @@ Respuesta:
   "id": 2,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -194,13 +194,13 @@ Respuesta:
     "nombre": "Bruno"
   },
   "estado": "CONFIRMADA",
-  "solicitada_en": "2026-12-02T16:52:56.943628-05:00",
-  "confirmada_en": "2026-12-02T16:52:56.943628-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.818306-05:00",
+  "confirmada_en": "2026-12-02T17:27:35.818306-05:00",
   "posicion_en_espera": null
 }
 ```
 
-### 9. solicitud de Camila — `POST /api/v1/turnos/2/solicitudes/` → **201** (70.1 ms)
+### 9. solicitud de Camila — `POST /api/v1/turnos/2/solicitudes/` → **201** (119.0 ms)
 
 Respuesta:
 ```json
@@ -208,8 +208,8 @@ Respuesta:
   "id": 3,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -218,13 +218,13 @@ Respuesta:
     "nombre": "Camila"
   },
   "estado": "EN_ESPERA",
-  "solicitada_en": "2026-12-02T16:52:57.011860-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.906932-05:00",
   "confirmada_en": null,
   "posicion_en_espera": 1
 }
 ```
 
-### 10. cancelar Ana (1ª vez) — `POST /api/v1/reservas/1/cancelar/` → **200** (98.4 ms)
+### 10. cancelar Ana (1ª vez) — `POST /api/v1/reservas/1/cancelar/` → **200** (118.5 ms)
 
 Respuesta:
 ```json
@@ -232,8 +232,8 @@ Respuesta:
   "id": 1,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -242,13 +242,13 @@ Respuesta:
     "nombre": "Ana"
   },
   "estado": "CANCELADA",
-  "solicitada_en": "2026-12-02T16:52:56.852965-05:00",
-  "confirmada_en": "2026-12-02T16:52:56.852965-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.726152-05:00",
+  "confirmada_en": "2026-12-02T17:27:35.726152-05:00",
   "posicion_en_espera": null
 }
 ```
 
-### 11. cancelar Ana (2ª vez) — `POST /api/v1/reservas/1/cancelar/` → **200** (59.6 ms)
+### 11. cancelar Ana (2ª vez) — `POST /api/v1/reservas/1/cancelar/` → **200** (120.6 ms)
 
 Respuesta:
 ```json
@@ -256,8 +256,8 @@ Respuesta:
   "id": 1,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -266,13 +266,13 @@ Respuesta:
     "nombre": "Ana"
   },
   "estado": "CANCELADA",
-  "solicitada_en": "2026-12-02T16:52:56.852965-05:00",
-  "confirmada_en": "2026-12-02T16:52:56.852965-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.726152-05:00",
+  "confirmada_en": "2026-12-02T17:27:35.726152-05:00",
   "posicion_en_espera": null
 }
 ```
 
-### 12. estado e historial de Camila — `GET /api/v1/reservas/3/` → **200** (54.6 ms)
+### 12. estado e historial de Camila — `GET /api/v1/reservas/3/` → **200** (118.7 ms)
 
 Respuesta:
 ```json
@@ -280,8 +280,8 @@ Respuesta:
   "id": 3,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -290,30 +290,30 @@ Respuesta:
     "nombre": "Camila"
   },
   "estado": "CONFIRMADA",
-  "solicitada_en": "2026-12-02T16:52:57.011860-05:00",
-  "confirmada_en": "2026-12-02T16:52:57.118028-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.906932-05:00",
+  "confirmada_en": "2026-12-02T17:27:36.045929-05:00",
   "posicion_en_espera": null,
   "historial": [
     {
       "tipo": "SOLICITADA",
-      "ocurrido_en": "2026-12-02T16:52:57.016864-05:00",
+      "ocurrido_en": "2026-12-02T17:27:35.910932-05:00",
       "reserva_relacionada": null
     },
     {
       "tipo": "PUESTA_EN_ESPERA",
-      "ocurrido_en": "2026-12-02T16:52:57.022854-05:00",
+      "ocurrido_en": "2026-12-02T17:27:35.923521-05:00",
       "reserva_relacionada": null
     },
     {
       "tipo": "CUPO_REASIGNADO",
-      "ocurrido_en": "2026-12-02T16:52:57.120033-05:00",
+      "ocurrido_en": "2026-12-02T17:27:36.050075-05:00",
       "reserva_relacionada": 1
     }
   ]
 }
 ```
 
-### 13. retiro de Bruno (1ª vez) — `POST /api/v1/reservas/2/retiro/` → **200** (91.5 ms)
+### 13. retiro de Bruno (1ª vez) — `POST /api/v1/reservas/2/retiro/` → **200** (140.7 ms)
 
 Respuesta:
 ```json
@@ -321,8 +321,8 @@ Respuesta:
   "id": 2,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -331,13 +331,13 @@ Respuesta:
     "nombre": "Bruno"
   },
   "estado": "ENTREGADA",
-  "solicitada_en": "2026-12-02T16:52:56.943628-05:00",
-  "confirmada_en": "2026-12-02T16:52:56.943628-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.818306-05:00",
+  "confirmada_en": "2026-12-02T17:27:35.818306-05:00",
   "posicion_en_espera": null
 }
 ```
 
-### 14. retiro de Bruno (2ª vez) — `POST /api/v1/reservas/2/retiro/` → **200** (89.9 ms)
+### 14. retiro de Bruno (2ª vez) — `POST /api/v1/reservas/2/retiro/` → **200** (107.2 ms)
 
 Respuesta:
 ```json
@@ -345,8 +345,8 @@ Respuesta:
   "id": 2,
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "estudiante": {
@@ -355,21 +355,21 @@ Respuesta:
     "nombre": "Bruno"
   },
   "estado": "ENTREGADA",
-  "solicitada_en": "2026-12-02T16:52:56.943628-05:00",
-  "confirmada_en": "2026-12-02T16:52:56.943628-05:00",
+  "solicitada_en": "2026-12-02T17:27:35.818306-05:00",
+  "confirmada_en": "2026-12-02T17:27:35.818306-05:00",
   "posicion_en_espera": null
 }
 ```
 
-### 15. tablero del turno — `GET /api/v1/turnos/2/tablero/` → **200** (78.6 ms)
+### 15. tablero del turno — `GET /api/v1/turnos/2/tablero/` → **200** (101.3 ms)
 
 Respuesta:
 ```json
 {
   "turno": {
     "id": 2,
-    "fecha": "2030-08-15",
-    "hora": "12:36:00",
+    "fecha": "2034-01-26",
+    "hora": "16:46:00",
     "estado": "ABIERTO"
   },
   "cupos_totales": 2,
@@ -387,7 +387,7 @@ Respuesta:
         "codigo": "A0002",
         "nombre": "Bruno"
       },
-      "entregada_en": "2026-12-02T16:52:57.316611-05:00"
+      "entregada_en": "2026-12-02T17:27:36.419959-05:00"
     }
   ],
   "detalle_pendientes": [
@@ -398,7 +398,7 @@ Respuesta:
         "codigo": "A0003",
         "nombre": "Camila"
       },
-      "confirmada_en": "2026-12-02T16:52:57.118028-05:00"
+      "confirmada_en": "2026-12-02T17:27:36.045929-05:00"
     }
   ],
   "detalle_espera": [],
@@ -416,7 +416,7 @@ Respuesta:
         "codigo": "A0001",
         "nombre": "Ana"
       },
-      "ocurrido_en": "2026-12-02T16:52:57.120033-05:00"
+      "ocurrido_en": "2026-12-02T17:27:36.050075-05:00"
     }
   ]
 }

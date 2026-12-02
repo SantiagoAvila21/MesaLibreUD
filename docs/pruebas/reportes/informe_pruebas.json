@@ -1,18 +1,18 @@
 {
   "entorno": {
-    "commit": "a997372d49c05105cef78eac23d1012ef1f2a4a4",
-    "commit_corto": "a997372",
-    "rama": "ops/observabilidad-seguridad",
+    "commit": "34ca63402cc4f0b191dea3a0830e1e0929359ad9",
+    "commit_corto": "34ca634",
+    "rama": "docs/readme-sustentacion",
     "arbol_limpio": true,
-    "fecha": "2026-12-02T16:52:18-05:00",
+    "fecha": "2026-12-02T17:26:54-05:00",
     "python": "3.12.10",
     "django": "5.2.19",
     "postgresql": "16.16",
     "so": "Windows 10"
   },
   "totales": {
-    "total": 80,
-    "ok": 80,
+    "total": 83,
+    "ok": 83,
     "fallos": 0,
     "errores": 0,
     "omitidas": 0
@@ -27,7 +27,7 @@
       "prueba": "test_api.AutenticacionYRolesTests.test_a01_token_por_usuario_y_contrasena",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 2542.1,
+      "duracion_ms": 2184.5,
       "obtenido": {
         "http": [
           200,
@@ -46,7 +46,7 @@
       "prueba": "test_api.AutenticacionYRolesTests.test_a02_sin_credenciales_401",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 4.0,
+      "duracion_ms": 3.8,
       "obtenido": {
         "http": 401,
         "cuerpo": {
@@ -65,7 +65,7 @@
       "prueba": "test_api.AutenticacionYRolesTests.test_a03_matriz_de_roles",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 75.6,
+      "duracion_ms": 68.3,
       "obtenido": {
         "http": [
           403,
@@ -86,7 +86,7 @@
       "prueba": "test_api.SolicitudesYReservasTests.test_a04_solicitud_duplicada_409",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 151.5,
+      "duracion_ms": 128.2,
       "obtenido": {
         "http": [
           201,
@@ -109,7 +109,7 @@
       "prueba": "test_api.SolicitudesYReservasTests.test_a05_turno_pasado_422",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 44.7,
+      "duracion_ms": 30.9,
       "obtenido": {
         "http": 422,
         "codigo": "turno_no_disponible"
@@ -125,7 +125,7 @@
       "prueba": "test_api.SolicitudesYReservasTests.test_a06_reserva_ajena_404",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 133.8,
+      "duracion_ms": 121.2,
       "obtenido": {
         "http": [
           404,
@@ -144,7 +144,7 @@
       "prueba": "test_api.SolicitudesYReservasTests.test_a07_estado_e_historial_del_estudiante",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 184.2,
+      "duracion_ms": 206.2,
       "obtenido": {
         "estado": "EN_ESPERA",
         "posicion": 1,
@@ -165,7 +165,7 @@
       "prueba": "test_api.TurnosYCierreTests.test_a08_admin_crea_turno_y_validaciones",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 77.4,
+      "duracion_ms": 75.2,
       "obtenido": {
         "http": [
           201,
@@ -186,7 +186,7 @@
       "prueba": "test_api.TurnosYCierreTests.test_a09_listado_con_conteos_calculados",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 119.9,
+      "duracion_ms": 117.2,
       "obtenido": {
         "pendientes_libres_espera": [
           1,
@@ -205,7 +205,7 @@
       "prueba": "test_api.TurnosYCierreTests.test_a10_cierre_idempotente_por_api",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 170.7,
+      "duracion_ms": 172.6,
       "obtenido": {
         "expiradas": [
           1,
@@ -221,14 +221,15 @@
       "titulo": "Las sondas de salud responden.",
       "requisito": "R17",
       "entrada": "GET /healthz y GET /readyz con la base de datos disponible.",
-      "esperado": "200 {estado: ok}; 200 {estado: ok, bd: ok}.",
+      "esperado": "200 {estado: ok, version: <commit desplegado>}; 200 {estado: ok, bd: ok}.",
       "prueba": "test_api.SaludTests.test_a11_healthz_y_readyz",
       "tipo": "API funcional",
       "estado": "OK",
-      "duracion_ms": 6.6,
+      "duracion_ms": 4.4,
       "obtenido": {
         "healthz": {
-          "estado": "ok"
+          "estado": "ok",
+          "version": "local"
         },
         "readyz": {
           "estado": "ok",
@@ -246,7 +247,7 @@
       "prueba": "test_contrato.RutasYEsquemaTests.test_c01_rutas_del_contrato_existen",
       "tipo": "Contrato (OpenAPI)",
       "estado": "OK",
-      "duracion_ms": 2.0,
+      "duracion_ms": 1.5,
       "obtenido": {
         "rutas": 10,
         "operaciones": 11
@@ -262,7 +263,7 @@
       "prueba": "test_contrato.RutasYEsquemaTests.test_c02_contrato_versionado_igual_al_generado_y_valido",
       "tipo": "Contrato (OpenAPI)",
       "estado": "OK",
-      "duracion_ms": 763.1,
+      "duracion_ms": 434.9,
       "obtenido": {
         "identicos": true,
         "version_openapi": "3.0.3"
@@ -278,7 +279,7 @@
       "prueba": "test_contrato.CoberturaDelContratoTests.test_c03_todas_las_respuestas_documentadas",
       "tipo": "Contrato (OpenAPI)",
       "estado": "OK",
-      "duracion_ms": 4434.1,
+      "duracion_ms": 3413.2,
       "obtenido": {
         "combinaciones_documentadas": 43,
         "ejercitadas": 43,
@@ -306,7 +307,7 @@
       "prueba": "test_contrato.CoberturaDelContratoTests.test_c04_casos_de_borde_sin_errores_500",
       "tipo": "Contrato (OpenAPI)",
       "estado": "OK",
-      "duracion_ms": 81.5,
+      "duracion_ms": 80.4,
       "obtenido": {
         "http": [
           400,
@@ -332,7 +333,7 @@
       "prueba": "test_contrato.CoberturaDelContratoTests.test_c05_conversion_estricta_detecta_campos_no_documentados",
       "tipo": "Contrato (OpenAPI)",
       "estado": "OK",
-      "duracion_ms": 24.3,
+      "duracion_ms": 34.9,
       "obtenido": {
         "errores_detectados": 2,
         "original_valido": true
@@ -348,7 +349,7 @@
       "prueba": "test_integracion.FichaTests.test_i01_ficha_por_la_api_y_verificacion_sql",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 545.3,
+      "duracion_ms": 374.0,
       "obtenido": {
         "http": [
           201,
@@ -391,7 +392,7 @@
       "prueba": "test_integracion.FichaTests.test_i02_ficha_en_la_capa_de_dominio",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 489.0,
+      "duracion_ms": 180.0,
       "obtenido": {
         "estados": [
           "CANCELADA",
@@ -419,7 +420,7 @@
       "prueba": "test_concurrencia.ConcurrenciaTests.test_i03_solicitudes_simultaneas_no_superan_cupos",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 25545.9,
+      "duracion_ms": 25350.0,
       "obtenido": {
         "confirmadas": 5,
         "en_espera": 15,
@@ -436,7 +437,7 @@
       "prueba": "test_concurrencia.ConcurrenciaTests.test_i04_misma_solicitud_simultanea_del_mismo_estudiante",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 2126.0,
+      "duracion_ms": 2096.5,
       "obtenido": {
         "reservas": 1,
         "conflictos": 1
@@ -452,7 +453,7 @@
       "prueba": "test_concurrencia.ConcurrenciaTests.test_i05_cancelaciones_simultaneas_una_sola_reasignacion",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 4410.3,
+      "duracion_ms": 4344.9,
       "obtenido": {
         "reasignaciones": 1,
         "eventos_cancelada": 1,
@@ -473,7 +474,7 @@
       "prueba": "test_concurrencia.ConcurrenciaTests.test_i06_retiros_simultaneos_una_sola_entrega",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 2131.9,
+      "duracion_ms": 2444.1,
       "obtenido": {
         "entregas": 1,
         "eventos_entregada": 1,
@@ -490,7 +491,7 @@
       "prueba": "test_concurrencia.ConcurrenciaTests.test_i07_mezcla_concurrente_respeta_la_invariante",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 14280.8,
+      "duracion_ms": 18219.3,
       "obtenido": {
         "ocupados_final": 3,
         "maximo_en_historial": 3
@@ -506,7 +507,7 @@
       "prueba": "test_comandos.ComandosDemoTests.test_i08_crear_datos_demo_idempotente",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 1119.4,
+      "duracion_ms": 1119.9,
       "obtenido": {
         "usuarios": [
           "admin",
@@ -529,7 +530,7 @@
       "prueba": "test_comandos.ComandosDemoTests.test_i09_crear_turnos_demo_siembra_respetando_reglas",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 46196.2,
+      "duracion_ms": 53886.9,
       "obtenido": {
         "turnos": 15,
         "reservas": 65,
@@ -547,7 +548,7 @@
       "prueba": "test_comandos.EnsayoEscalamientoTests.test_i10_ensayo_escalamiento_mantiene_invariante",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 1676.6,
+      "duracion_ms": 1775.7,
       "obtenido": {
         "confirmadas": 3,
         "en_espera": 5,
@@ -564,7 +565,7 @@
       "prueba": "test_comandos.PrepararCargaTests.test_i11_preparar_carga_genera_datos_y_tokens_validos",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 173.8,
+      "duracion_ms": 179.4,
       "obtenido": {
         "turnos": 2,
         "tokens": 3,
@@ -584,7 +585,7 @@
       "prueba": "test_comandos.VerificarInvarianteTests.test_i12_verificar_invariante_ok",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 253.9,
+      "duracion_ms": 205.9,
       "obtenido": {
         "filas": [
           {
@@ -613,7 +614,7 @@
       "prueba": "test_comandos.VerificarInvarianteTests.test_i13_detecta_violacion_en_estado_final",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 177.9,
+      "duracion_ms": 141.2,
       "obtenido": {
         "reserva_forzada": 80,
         "salida": "turno 30: cupos=2 entregadas=1 pendientes=2 espera=0 max_historial=2 VIOLADA"
@@ -629,7 +630,7 @@
       "prueba": "test_comandos.VerificarInvarianteTests.test_i14_detecta_violacion_solo_en_el_historial",
       "tipo": "Integración",
       "estado": "OK",
-      "duracion_ms": 218.3,
+      "duracion_ms": 180.3,
       "obtenido": {
         "cumple_final": true,
         "cumple_historial": false,
@@ -638,35 +639,103 @@
       "detalle": ""
     },
     {
+      "id": "M01",
+      "titulo": "El dominio (models, services, invariante) no importa nada de la capa HTTP.",
+      "requisito": "R21 (RA4: dirección de las dependencias)",
+      "entrada": "imports de reservas/models.py, services.py e invariante.py (análisis con ast).",
+      "esperado": "ninguno empieza por reservas.views, reservas.api, rest_framework, django.http, django.shortcuts, django.template ni drf_spectacular.",
+      "prueba": "test_arquitectura.ArquitecturaTests.test_m01_dominio_no_depende_de_http",
+      "tipo": "Arquitectura (modularidad)",
+      "estado": "OK",
+      "duracion_ms": 25.0,
+      "obtenido": {
+        "archivos": [
+          "models.py",
+          "services.py",
+          "invariante.py"
+        ],
+        "violaciones": {}
+      },
+      "detalle": ""
+    },
+    {
+      "id": "M02",
+      "titulo": "Las vistas, la API y el admin no cambian estados ni crean entregas o eventos.",
+      "requisito": "R21 (RA4; ADR 0001 §8.2: toda escritura de cupos pasa por services y su bloqueo)",
+      "entrada": "views.py, admin.py y reservas/api/*.py (análisis con ast).",
+      "esperado": "0 asignaciones a .estado/.confirmada_en y 0 llamadas create/update/delete sobre Reserva, Entrega o EventoReserva; views.py y api/views.py usan services.",
+      "prueba": "test_arquitectura.ArquitecturaTests.test_m02_http_no_escribe_estado_de_reservas",
+      "tipo": "Arquitectura (modularidad)",
+      "estado": "OK",
+      "duracion_ms": 42.7,
+      "obtenido": {
+        "archivos": [
+          "views.py",
+          "admin.py",
+          "api\\__init__.py",
+          "api\\excepciones.py",
+          "api\\permisos.py",
+          "api\\serializers.py",
+          "api\\urls.py",
+          "api\\views.py"
+        ],
+        "violaciones": {},
+        "usan_services": {
+          "views.py": true,
+          "api\\views.py": true
+        }
+      },
+      "detalle": ""
+    },
+    {
+      "id": "M03",
+      "titulo": "El panel de administración no permite saltarse el dominio ni reescribir la bitácora.",
+      "requisito": "R21 (RA4) · R10 (invariante)",
+      "entrada": "configuración registrada en django.contrib.admin.",
+      "esperado": "estado de Reserva de solo lectura; no se crean entregas ni eventos a mano; la bitácora EventoReserva no se edita ni se borra.",
+      "prueba": "test_arquitectura.ArquitecturaTests.test_m03_admin_no_salta_el_dominio",
+      "tipo": "Arquitectura (modularidad)",
+      "estado": "OK",
+      "duracion_ms": 0.3,
+      "obtenido": {
+        "reserva_estado_solo_lectura": true,
+        "entrega_alta_manual": false,
+        "evento_alta": false,
+        "evento_edicion": false,
+        "evento_borrado": false
+      },
+      "detalle": ""
+    },
+    {
       "id": "O01",
       "titulo": "El id de petición de Nginx se conserva y se devuelve en la respuesta.",
-      "requisito": "RA8 (correlación Nginx ↔ Django)",
+      "requisito": "R18 (correlación Nginx ↔ Django)",
       "entrada": "GET /healthz con X-Request-ID válido; GET /healthz sin cabecera.",
       "esperado": "el mismo id en la respuesta; sin cabecera, se genera uno de 32 hex.",
       "prueba": "test_observabilidad.RequestIdTests.test_o01_request_id_se_propaga",
       "tipo": "Observabilidad",
       "estado": "OK",
-      "duracion_ms": 4.8,
+      "duracion_ms": 5.3,
       "obtenido": {
         "con_id": "3f2b9c1d8e7a4b6c9d0e1f2a3b4c5d6e",
-        "generado": "ec719d0cb9aa461ba667ef029551496f"
+        "generado": "f0f06f008a154f0a9e636be20b6563b6"
       },
       "detalle": ""
     },
     {
       "id": "O02",
       "titulo": "Un X-Request-ID con caracteres no permitidos no llega a los logs.",
-      "requisito": "RA8 / RA10 (inyección en logs)",
+      "requisito": "R18, R20 (inyección en logs)",
       "entrada": "X-Request-ID con salto de línea y texto falso de log; otro de 3 caracteres.",
       "esperado": "ambos se reemplazan por un id generado (32 hex); el texto inyectado no aparece.",
       "prueba": "test_observabilidad.RequestIdTests.test_o02_request_id_invalido_se_reemplaza",
       "tipo": "Observabilidad",
       "estado": "OK",
-      "duracion_ms": 5.3,
+      "duracion_ms": 8.1,
       "obtenido": {
         "ids": [
-          "b0be269e07d248569148c7ecc084dace",
-          "86dc1ddc09704ac896491b87510bfa96"
+          "603786c54ce049ccb42e66428b5892e7",
+          "5faad85d39154ec29f6304e2a07e1f5b"
         ]
       },
       "detalle": ""
@@ -674,17 +743,17 @@
     {
       "id": "O03",
       "titulo": "Cada petición deja una línea JSON con request_id, ruta, estado, duración y usuario.",
-      "requisito": "RA8 (logs estructurados)",
+      "requisito": "R18 (logs estructurados)",
       "entrada": "Ana obtiene un token (POST con contraseña) y lista sus reservas con X-Request-ID.",
       "esperado": "2 líneas JSON; la del listado con estado 200, usuario_id de Ana y el mismo request_id; ninguna contiene la contraseña ni el token.",
       "prueba": "test_observabilidad.LogsEstructuradosTests.test_o03_linea_de_acceso_json_sin_secretos",
       "tipo": "Observabilidad",
       "estado": "OK",
-      "duracion_ms": 1228.4,
+      "duracion_ms": 973.2,
       "obtenido": {
         "lineas": 2,
         "listado": {
-          "ts": "2026-12-02T21:49:17.581+00:00",
+          "ts": "2026-12-02T22:24:14.198+00:00",
           "nivel": "INFO",
           "logger": "mesalibre.peticiones",
           "mensaje": "GET /api/v1/reservas/ 200",
@@ -692,7 +761,7 @@
           "metodo": "GET",
           "ruta": "/api/v1/reservas/",
           "estado": 200,
-          "duracion_ms": 28.3,
+          "duracion_ms": 23.7,
           "usuario_id": 93
         }
       },
@@ -701,13 +770,13 @@
     {
       "id": "O04",
       "titulo": "La reasignación deja un log de dominio, emitido solo al confirmar la transacción.",
-      "requisito": "RA8 (trazabilidad de la reasignación, ADR 0001 §10)",
+      "requisito": "R18 (trazabilidad de la reasignación, ADR 0001 §10)",
       "entrada": "turno de 1 cupo; Ana confirmada, Bruno en espera; Ana cancela.",
       "esperado": "logs CANCELADA (Ana) y CUPO_REASIGNADO (Bruno, relacionada = Ana) con turno_id.",
       "prueba": "test_observabilidad.LogsEstructuradosTests.test_o04_eventos_de_dominio_tras_confirmar",
       "tipo": "Observabilidad",
       "estado": "OK",
-      "duracion_ms": 97.8,
+      "duracion_ms": 93.7,
       "obtenido": {
         "eventos": [
           [
@@ -732,7 +801,7 @@
     {
       "id": "O05",
       "titulo": "Sin base de datos, /readyz responde 503 y /healthz sigue en 200.",
-      "requisito": "RA9 (sondas separadas: vida vs. disponibilidad)",
+      "requisito": "R19 (sondas separadas: vida vs. disponibilidad)",
       "entrada": "la conexión a PostgreSQL lanza OperationalError.",
       "esperado": "/readyz 503 {\"bd\": \"sin_conexion\"} con log de error; /healthz 200.",
       "prueba": "test_observabilidad.ModoDegradadoTests.test_o05_readyz_503_sin_base_de_datos",
@@ -754,13 +823,13 @@
     {
       "id": "O06",
       "titulo": "Si la base de datos cae, la API responde 503 con Retry-After (degradación controlada).",
-      "requisito": "RA9 (comportamiento ante fallo de una dependencia)",
+      "requisito": "R19 (comportamiento ante fallo de una dependencia)",
       "entrada": "el listado de turnos lanza OperationalError (PostgreSQL detenido).",
       "esperado": "503 {\"codigo\": \"servicio_no_disponible\"}, Retry-After 5, sin el texto interno; log ERROR con la causa.",
       "prueba": "test_observabilidad.ModoDegradadoTests.test_o06_api_503_sin_base_de_datos",
       "tipo": "Observabilidad",
       "estado": "OK",
-      "duracion_ms": 20.3,
+      "duracion_ms": 19.6,
       "obtenido": {
         "http": 503,
         "cuerpo": {
@@ -774,13 +843,13 @@
     {
       "id": "S01",
       "titulo": "Adivinar contraseñas en /auth/token/ se corta tras 20 intentos por minuto.",
-      "requisito": "RA10 · STRIDE S (suplantación por fuerza bruta)",
+      "requisito": "R20 · STRIDE S (suplantación por fuerza bruta)",
       "entrada": "21 POST seguidos con contraseñas erróneas desde la misma IP.",
       "esperado": "20 respuestas 400; la 21.ª responde 429 demasiadas_solicitudes, aun con la contraseña correcta.",
       "prueba": "test_seguridad.FuerzaBrutaTests.test_s01_token_limitado_por_intentos",
       "tipo": "Seguridad",
       "estado": "OK",
-      "duracion_ms": 25104.7,
+      "duracion_ms": 19941.4,
       "obtenido": {
         "primeros": [
           400
@@ -789,7 +858,7 @@
           429,
           {
             "codigo": "demasiadas_solicitudes",
-            "detalle": "Solicitud fue regulada (throttled). Se espera que esté disponible en 35 segundos."
+            "detalle": "Solicitud fue regulada (throttled). Se espera que esté disponible en 41 segundos."
           }
         ]
       },
@@ -798,13 +867,13 @@
     {
       "id": "S02",
       "titulo": "Un POST web sin token CSRF (petición forjada desde otro sitio) se rechaza.",
-      "requisito": "RA10 · STRIDE T (manipulación) / CSRF",
+      "requisito": "R20 · STRIDE T (manipulación) / CSRF",
       "entrada": "Ana con sesión iniciada; POST a solicitar sin csrfmiddlewaretoken.",
       "esperado": "403 y ninguna reserva creada.",
       "prueba": "test_seguridad.CsrfTests.test_s02_formulario_sin_token_csrf_rechazado",
       "tipo": "Seguridad",
       "estado": "OK",
-      "duracion_ms": 96.6,
+      "duracion_ms": 72.4,
       "obtenido": {
         "http": 403,
         "reservas": 0
@@ -814,13 +883,13 @@
     {
       "id": "S03",
       "titulo": "Cadenas con SQL en filtros, rutas y credenciales no alteran las consultas.",
-      "requisito": "RA10 · STRIDE T/I (inyección SQL); el ORM parametriza todas las consultas",
+      "requisito": "R20 · STRIDE T/I (inyección SQL); el ORM parametriza todas las consultas",
       "entrada": "?estado=ABIERTO' OR '1'='1; /reservas/1 OR 1=1/; usuario ' OR '1'='1 en el token.",
       "esperado": "filtro inválido ignorado (mismo listado que sin filtro), 404 en la ruta, 400 en el token; ningún 500; la tabla de turnos intacta.",
       "prueba": "test_seguridad.InyeccionTests.test_s03_entradas_con_sql_no_alteran_consultas",
       "tipo": "Seguridad",
       "estado": "OK",
-      "duracion_ms": 1597.9,
+      "duracion_ms": 956.0,
       "obtenido": {
         "http": [
           200,
@@ -833,13 +902,13 @@
     {
       "id": "S04",
       "titulo": "Un error no controlado no expone detalles internos y queda en el log con su id.",
-      "requisito": "RA10 · STRIDE I (divulgación) / RA8",
+      "requisito": "R20 · STRIDE I (divulgación) / R18",
       "entrada": "el listado de turnos lanza una excepción con un texto interno; DEBUG=False.",
       "esperado": "500 sin el texto ni traza en el cuerpo; log ERROR con el mismo request_id.",
       "prueba": "test_seguridad.ExposicionTests.test_s04_error_interno_sin_detalles",
       "tipo": "Seguridad",
       "estado": "OK",
-      "duracion_ms": 40.8,
+      "duracion_ms": 24.3,
       "obtenido": {
         "http": 500,
         "cuerpo": "\n<!doctype html>\n<html lang=\"en\">\n<head>\n  <title>Server Error (500)</title>\n</h",
@@ -850,13 +919,13 @@
     {
       "id": "S05",
       "titulo": "Las respuestas llevan cabeceras contra clickjacking y sniffing de tipo.",
-      "requisito": "RA10 · STRIDE T/I (navegador)",
+      "requisito": "R20 · STRIDE T/I (navegador)",
       "entrada": "GET /accounts/login/ y GET /api/v1/turnos/.",
       "esperado": "X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy same-origin.",
       "prueba": "test_seguridad.ExposicionTests.test_s05_cabeceras_de_seguridad",
       "tipo": "Seguridad",
       "estado": "OK",
-      "duracion_ms": 67.5,
+      "duracion_ms": 53.1,
       "obtenido": {
         "cabeceras": [
           [
@@ -882,7 +951,7 @@
       "prueba": "test_unitarias.SolicitarTests.test_u01_confirma_con_cupo",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 81.9,
+      "duracion_ms": 72.1,
       "obtenido": {
         "estado": "CONFIRMADA",
         "eventos": [
@@ -902,7 +971,7 @@
       "prueba": "test_unitarias.SolicitarTests.test_u02_limite_ultimo_cupo",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 88.3,
+      "duracion_ms": 90.2,
       "obtenido": {
         "estados": [
           "CONFIRMADA",
@@ -921,7 +990,7 @@
       "prueba": "test_unitarias.SolicitarTests.test_u03_sin_cupo_va_a_espera",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 81.9,
+      "duracion_ms": 85.1,
       "obtenido": {
         "estado": "EN_ESPERA",
         "posicion": 1,
@@ -941,7 +1010,7 @@
       "prueba": "test_unitarias.SolicitarTests.test_u04_posiciones_en_orden_de_llegada",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 120.7,
+      "duracion_ms": 123.5,
       "obtenido": {
         "posiciones": [
           null,
@@ -960,7 +1029,7 @@
       "prueba": "test_unitarias.SolicitarTests.test_u05_una_sola_solicitud_activa",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 57.9,
+      "duracion_ms": 65.4,
       "obtenido": {
         "error": "Conflicto",
         "reserva_id": 150,
@@ -977,7 +1046,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u06_asigna_al_primero_en_espera",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 248.2,
+      "duracion_ms": 128.4,
       "obtenido": {
         "estados": [
           "CANCELADA",
@@ -998,7 +1067,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u07_desempate_primero_por_hora",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 173.1,
+      "duracion_ms": 100.8,
       "obtenido": {
         "id_bruno_menor": true,
         "estados": [
@@ -1017,7 +1086,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u08_desempate_por_id_con_misma_hora",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 164.8,
+      "duracion_ms": 114.4,
       "obtenido": {
         "ids": [
           124,
@@ -1039,7 +1108,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u09_cancelar_con_lista_vacia",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 96.2,
+      "duracion_ms": 71.4,
       "obtenido": {
         "estado": "CANCELADA",
         "reasignaciones": 0,
@@ -1056,7 +1125,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u10_cancelar_en_espera_no_reasigna",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 171.5,
+      "duracion_ms": 125.7,
       "obtenido": {
         "estados": [
           "CONFIRMADA",
@@ -1077,7 +1146,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u11_cancelacion_repetida_no_reasigna_dos_veces",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 181.3,
+      "duracion_ms": 129.6,
       "obtenido": {
         "eventos_cancelada": 1,
         "reasignaciones": 1,
@@ -1098,7 +1167,7 @@
       "prueba": "test_unitarias.ReasignacionTests.test_u12_no_promueve_sin_cupo_libre",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 125.5,
+      "duracion_ms": 76.3,
       "obtenido": {
         "promovido": null,
         "estado_bruno": "EN_ESPERA"
@@ -1114,7 +1183,7 @@
       "prueba": "test_unitarias.RetiroYTitularTests.test_u13_retiro_registra_entrega",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 75.9,
+      "duracion_ms": 68.7,
       "obtenido": {
         "estado": "ENTREGADA",
         "registrada_por": "personal",
@@ -1131,7 +1200,7 @@
       "prueba": "test_unitarias.RetiroYTitularTests.test_u14_retiro_repetido_idempotente",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 74.6,
+      "duracion_ms": 67.2,
       "obtenido": {
         "entregas": 1,
         "eventos_entregada": 1,
@@ -1148,7 +1217,7 @@
       "prueba": "test_unitarias.RetiroYTitularTests.test_u15_retiro_de_reserva_en_espera_rechazado",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 70.4,
+      "duracion_ms": 65.2,
       "obtenido": {
         "error": "Conflicto",
         "estado_bruno": "EN_ESPERA",
@@ -1165,7 +1234,7 @@
       "prueba": "test_unitarias.RetiroYTitularTests.test_u16_cancelar_entregada_rechazado",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 65.9,
+      "duracion_ms": 57.2,
       "obtenido": {
         "error": "Conflicto",
         "estado": "ENTREGADA"
@@ -1181,7 +1250,7 @@
       "prueba": "test_unitarias.RetiroYTitularTests.test_u17_cancelacion_ajena_rechazada",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 61.5,
+      "duracion_ms": 49.0,
       "obtenido": {
         "error": "NoEncontrado",
         "estado": "CONFIRMADA",
@@ -1198,7 +1267,7 @@
       "prueba": "test_unitarias.RetiroYTitularTests.test_u18_reserva_inexistente",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 15.9,
+      "duracion_ms": 11.5,
       "obtenido": {
         "cancelar": "NoEncontrado",
         "retirar": "NoEncontrado"
@@ -1214,7 +1283,7 @@
       "prueba": "test_unitarias.CierreYReingresoTests.test_u19_cierre_pasa_espera_a_expirada",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 134.8,
+      "duracion_ms": 147.4,
       "obtenido": {
         "expiradas": 2,
         "estados": [
@@ -1240,7 +1309,7 @@
       "prueba": "test_unitarias.CierreYReingresoTests.test_u20_cierre_repetido_idempotente",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 77.8,
+      "duracion_ms": 68.4,
       "obtenido": {
         "primera": 1,
         "segunda": 0,
@@ -1257,7 +1326,7 @@
       "prueba": "test_unitarias.CierreYReingresoTests.test_u21_cierre_con_lista_vacia",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 51.0,
+      "duracion_ms": 39.0,
       "obtenido": {
         "expiradas": 0,
         "turno": "CERRADO",
@@ -1274,7 +1343,7 @@
       "prueba": "test_unitarias.CierreYReingresoTests.test_u22_retiro_permitido_tras_cerrar",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 75.2,
+      "duracion_ms": 59.7,
       "obtenido": {
         "estado": "ENTREGADA"
       },
@@ -1289,7 +1358,7 @@
       "prueba": "test_unitarias.CierreYReingresoTests.test_u23_cancelar_expirada_rechazado",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 83.6,
+      "duracion_ms": 87.5,
       "obtenido": {
         "error": "Conflicto",
         "estado": "EXPIRADA"
@@ -1305,7 +1374,7 @@
       "prueba": "test_unitarias.CierreYReingresoTests.test_u24_reingreso_al_final_de_la_fila",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 122.1,
+      "duracion_ms": 151.1,
       "obtenido": {
         "id_nuevo": true,
         "estado": "EN_ESPERA",
@@ -1325,7 +1394,7 @@
       "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u25_bloquea_turno_pasado",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 20.3,
+      "duracion_ms": 19.4,
       "obtenido": {
         "error": "TurnoNoDisponible",
         "reservas": 0
@@ -1341,7 +1410,7 @@
       "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u26_limite_inicio_del_turno",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 42.1,
+      "duracion_ms": 44.4,
       "obtenido": {
         "turno_iniciado": "TurnoNoDisponible",
         "turno_futuro": "CONFIRMADA"
@@ -1357,7 +1426,7 @@
       "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u27_bloquea_turno_cerrado",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 8.4,
+      "duracion_ms": 8.0,
       "obtenido": {
         "error": "TurnoNoDisponible"
       },
@@ -1372,7 +1441,7 @@
       "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u28_turno_inexistente",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 6.3,
+      "duracion_ms": 6.0,
       "obtenido": {
         "error": "NoEncontrado"
       },
@@ -1387,7 +1456,7 @@
       "prueba": "test_unitarias.InvarianteYTableroTests.test_u29_invariante_en_cada_paso",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 2606.3,
+      "duracion_ms": 2456.4,
       "obtenido": {
         "ocupados_por_paso": [
           1,
@@ -1413,7 +1482,7 @@
       "prueba": "test_unitarias.InvarianteYTableroTests.test_u30_resumen_del_tablero",
       "tipo": "Unitaria (regla de dominio)",
       "estado": "OK",
-      "duracion_ms": 1806.0,
+      "duracion_ms": 1193.0,
       "obtenido": {
         "entregados": 1,
         "pendientes": 2,
@@ -1433,7 +1502,7 @@
       "prueba": "test_vistas_web.VistasEstudianteTests.test_w01_estudiante_solicita_y_cancela",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 350.9,
+      "duracion_ms": 328.3,
       "obtenido": {
         "http": [
           302,
@@ -1455,7 +1524,7 @@
       "prueba": "test_vistas_web.VistasEstudianteTests.test_w02_panel_del_estudiante",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 185.9,
+      "duracion_ms": 116.9,
       "obtenido": {
         "http": 200
       },
@@ -1470,7 +1539,7 @@
       "prueba": "test_vistas_web.VistasEstudianteTests.test_w03_no_cancela_reserva_ajena",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 156.6,
+      "duracion_ms": 133.0,
       "obtenido": {
         "http": 404,
         "estado": "CONFIRMADA"
@@ -1486,7 +1555,7 @@
       "prueba": "test_vistas_web.VistasEstudianteTests.test_w04_estudiante_sin_acceso_al_personal",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 135.7,
+      "duracion_ms": 108.7,
       "obtenido": {
         "http": [
           403,
@@ -1504,7 +1573,7 @@
       "prueba": "test_vistas_web.VistasEstudianteTests.test_w05_anonimo_redirige_al_login",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 5.8,
+      "duracion_ms": 3.6,
       "obtenido": {
         "http": 302,
         "location": "/accounts/login/"
@@ -1520,7 +1589,7 @@
       "prueba": "test_vistas_web.VistasPersonalTests.test_w06_personal_registra_retiro_y_ve_tablero",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 183.5,
+      "duracion_ms": 165.6,
       "obtenido": {
         "http": [
           302,
@@ -1539,7 +1608,7 @@
       "prueba": "test_vistas_web.VistasPersonalTests.test_w07_personal_cierra_turno",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 181.0,
+      "duracion_ms": 192.2,
       "obtenido": {
         "turno": "CERRADO",
         "bruno": "EXPIRADA"
@@ -1555,7 +1624,7 @@
       "prueba": "test_vistas_web.VistasPersonalTests.test_w08_retiro_sin_open_redirect",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 88.5,
+      "duracion_ms": 95.7,
       "obtenido": {
         "location": "/personal/"
       },
@@ -1570,7 +1639,7 @@
       "prueba": "test_vistas_web.VistasPersonalTests.test_w09_lista_de_turnos_del_personal",
       "tipo": "Web (vistas HTML)",
       "estado": "OK",
-      "duracion_ms": 82.2,
+      "duracion_ms": 84.4,
       "obtenido": {
         "http": 200
       },
