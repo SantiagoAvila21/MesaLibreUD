@@ -22,7 +22,6 @@ import re
 import subprocess
 import time
 import unittest
-from datetime import datetime
 from pathlib import Path
 
 import django
@@ -45,7 +44,7 @@ def _parsear_docstring(doc):
     doc = (doc or "").strip()
     if not doc:
         return {"id": "", "titulo": "", **{c.lower(): "" for c in _CAMPOS}}
-    lineas = [l.strip() for l in doc.splitlines()]
+    lineas = [linea.strip() for linea in doc.splitlines()]
     titulo = lineas[0]
     m = re.match(r"^([A-Z]\d{2,3})\s*[·\-:]\s*(.*)$", titulo)
     caso_id, titulo = (m.group(1), m.group(2)) if m else ("", titulo)
@@ -152,7 +151,7 @@ class RunnerConInforme(DiscoverRunner):
         except Exception:  # noqa: BLE001
             pg = "desconocida"
         sucio = [
-            l for l in _git("status", "--porcelain").splitlines() if "docs/pruebas/" not in l
+            linea for linea in _git("status", "--porcelain").splitlines() if "docs/pruebas/" not in linea
         ]
         return {
             "commit": _git("rev-parse", "HEAD"),

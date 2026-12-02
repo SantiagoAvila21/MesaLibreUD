@@ -3,7 +3,7 @@
 Cada prueba evalúa UNA regla con datos pequeños verificables a mano. Los IDs
 (U01…) y los requisitos (R01…) están en docs/pruebas/PLAN_DE_PRUEBAS.md.
 """
-from datetime import date, time, timedelta
+from datetime import date, timedelta
 
 from django.utils import timezone
 
@@ -17,6 +17,7 @@ from reservas.models import (
     TipoEvento,
     Turno,
 )
+
 from .base import BaseReservasTestCase, crear_estudiante
 
 C, E, X, D, EXP = (

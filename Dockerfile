@@ -1,20 +1,33 @@
-# Imagen de la aplicación Django (servida con gunicorn).
+# Imagen de la aplicación Django (gunicorn). Sin secretos: se inyectan por
+# variables de entorno al arrancar (ADR 0001 §12.1).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Usuario sin privilegios para ejecutar la aplicación.
+RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 
-COPY . .
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY --chown=app:app . .
+RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
+
+USER app
+
+# Versión desplegada (trazabilidad): la fija el build (CI o deploy.sh).
+ARG GIT_SHA=desconocido
+ENV GIT_SHA=${GIT_SHA} \
+    GUNICORN_WORKERS=2
 
 EXPOSE 8000
 
-# Número de workers de gunicorn (ajustable por variable de entorno; en una
-# instancia pequeña como t2.micro conviene 1).
-ENV GUNICORN_WORKERS=2
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
+  CMD python -c "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"
 
-CMD ["sh", "-c", "exec gunicorn mesalibre.wsgi:application --bind 0.0.0.0:8000 --workers $GUNICORN_WORKERS --access-logfile -"]
+CMD ["sh", "-c", "exec gunicorn mesalibre.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS} --access-logfile - --error-logfile -"]

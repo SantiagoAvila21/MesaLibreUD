@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 
 from reservas import services
 from reservas.models import EstadoReserva
+
 from .base import BaseReservasTestCase
 
 # Consulta de verificación de la ficha (ADR 0001 §14), parametrizada. Es la
@@ -35,7 +36,7 @@ def verificar_en_bd(turno_id):
     with connection.cursor() as cur:
         cur.execute(SQL_VERIFICACION, {"t": turno_id})
         columnas = [c[0] for c in cur.description]
-        return dict(zip(columnas, cur.fetchone()))
+        return dict(zip(columnas, cur.fetchone(), strict=True))
 
 
 class FichaTests(BaseReservasTestCase):

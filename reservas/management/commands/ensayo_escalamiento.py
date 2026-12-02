@@ -6,7 +6,6 @@ invariante (entregados + confirmados <= cupos) se mantiene.
 Uso:
     python manage.py ensayo_escalamiento --cupos 100 --solicitudes 500 --hilos 20
 """
-import statistics
 import threading
 import time as reloj
 from concurrent.futures import ThreadPoolExecutor

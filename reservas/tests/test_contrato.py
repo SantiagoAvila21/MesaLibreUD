@@ -24,7 +24,6 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 from rest_framework.throttling import ScopedRateThrottle
 
-from reservas import services
 from .base import BaseReservasTestCase
 
 RUTA_CONTRATO = Path(settings.BASE_DIR) / "docs" / "api" / "openapi.yaml"

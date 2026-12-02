@@ -1,0 +1,17 @@
+# Análisis estático (CI). Reglas: errores (E/F), imports (I), bugbear (B),
+# seguridad básica (S) y modernización (UP).
+line-length = 110
+target-version = "py312"
+extend-exclude = ["reservas/migrations"]
+
+[lint]
+select = ["E", "F", "I", "B", "S", "UP"]
+ignore = [
+  "E501",   # longitud de línea: la controla el formateo, no bloquea CI
+]
+
+[lint.per-file-ignores]
+# En pruebas y scripts se permiten asserts, contraseñas demo y subprocess.
+"reservas/tests/*" = ["S101", "S105", "S106", "S311", "B023", "S603", "S607"]
+"scripts/*" = ["S310", "S311", "S603", "S607", "S608"]
+"reservas/management/commands/*" = ["S105", "S106"]

@@ -26,7 +26,13 @@ services:
       retries: 5
 
   migrate:
-    build: .
+    build: &build
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-local}
+    image: ${IMAGE:-mesalibre-web:local}
+    healthcheck:
+      disable: true
     environment: &web_env
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-clave-insegura-solo-desarrollo}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
@@ -37,6 +43,9 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_HTTPS: ${DJANGO_HTTPS:-false}
+      DRF_THROTTLE_AUTH: ${DRF_THROTTLE_AUTH:-20/min}
     depends_on:
       db:
         condition: service_healthy
@@ -48,7 +57,8 @@ services:
              python manage.py collectstatic --noinput"
 
   web:
-    build: .
+    build: *build
+    image: ${IMAGE:-mesalibre-web:local}
     environment: *web_env
     depends_on:
       db:

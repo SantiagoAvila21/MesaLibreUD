@@ -1,0 +1,75 @@
+# Despliegue continuo en AWS Academy (manual: el sandbox cambia de credenciales
+# e IP en cada sesión). Reutiliza los mismos scripts que el operador:
+# deploy/aws/desplegar.sh -> deploy/deploy.sh en la EC2.
+#
+# Secretos del repositorio (Settings -> Secrets and variables -> Actions):
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY  credenciales de la sesión del lab
+#   AWS_SESSION_TOKEN                          (solo si el lab entrega token)
+#   EC2_SSH_KEY                                contenido del PEM (llave vockey)
+# Los secretos de la aplicación NO están en GitHub: se leen de SSM.
+name: Despliegue AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Commit o rama a desplegar (debe tener imagen sha-<commit> en GHCR)"
+        required: true
+        default: main
+      escala:
+        description: "Réplicas de web"
+        required: true
+        default: "1"
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: despliegue-aws
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-24.04
+    environment: aws-academy
+    env:
+      AWS_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version }}
+          fetch-depth: 0
+      - name: Credenciales AWS de la sesión del lab
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+      - name: Llave SSH y estado de la instancia
+        run: |
+          install -m 600 /dev/null ~/labsuser.pem
+          printf '%s\n' "${{ secrets.EC2_SSH_KEY }}" > ~/labsuser.pem
+          ID=$(aws ec2 describe-instances --filters "Name=tag:Name,Values=mesalibre-app" "Name=instance-state-name,Values=running" \
+               --query 'Reservations[0].Instances[0].InstanceId' --output text)
+          test "$ID" != "None" || { echo "No hay instancia mesalibre-app en ejecución (aprovisionar primero)"; exit 1; }
+          echo "INSTANCIA_ID=$ID" > deploy/aws/.estado.env
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Desplegar imagen publicada por CI
+        env:
+          LLAVE_SSH: /home/runner/labsuser.pem
+          ESCALA: ${{ inputs.escala }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: IMAGE="$IMAGEN:sha-$SHA" bash deploy/aws/desplegar.sh "$SHA"
+      - name: Prueba de humo (caso de la ficha contra la URL pública)
+        run: |
+          IP=$(aws ec2 describe-instances --instance-ids "$(cut -d= -f2 deploy/aws/.estado.env)" \
+               --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+          echo "::add-mask::$IP"
+          BASE_URL="https://$IP" CURL_OPTS=-k bash scripts/ficha_api.sh
+      - name: Limpiar llave
+        if: always()
+        run: rm -f ~/labsuser.pem

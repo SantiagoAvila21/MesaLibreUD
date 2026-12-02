@@ -173,7 +173,7 @@ def verificar_sql(nombre_bd, turno_id):
     with psycopg.connect(**conf_bd(nombre_bd)) as con, con.cursor() as cur:
         cur.execute(SQL, {"t": turno_id})
         cols = [c.name for c in cur.description]
-        resultado = dict(zip(cols, cur.fetchone()))
+        resultado = dict(zip(cols, cur.fetchone(), strict=True))
         cur.execute("SELECT app, name FROM django_migrations WHERE app = 'reservas' ORDER BY id")
         migraciones = [f"{a}.{n}" for a, n in cur.fetchall()]
         cur.execute("SELECT count(*) FROM reservas_turno")
@@ -309,7 +309,7 @@ def main():
         "",
         f"- Versión evaluada: `{git('rev-parse', 'HEAD')}` (rama `{git('rev-parse', '--abbrev-ref', 'HEAD')}`)",
         f"- Fecha: {datetime.now().astimezone().isoformat(timespec='seconds')}",
-        f"- Árbol limpio: {'sí' if not [l for l in git('status', '--porcelain').splitlines() if 'docs/pruebas/' not in l] else 'no'}",
+        f"- Árbol limpio: {'sí' if not [linea for linea in git('status', '--porcelain').splitlines() if 'docs/pruebas/' not in linea] else 'no'}",
         "",
         "| Modo | Base de datos | Migraciones | Turno | HTTP | Tablero (E/P/L/Esp/Reasig) | SQL (reasig/entregas/pend/espera/libres/Camila) | Resultado |",
         "|---|---|---|---|---|---|---|---|",

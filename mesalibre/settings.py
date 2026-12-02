@@ -26,6 +26,25 @@ DEBUG = env_bool("DJANGO_DEBUG", True)
 ALLOWED_HOSTS = [
     h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
 ]
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in env("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
+
+# Detrás de Nginx: confiar en X-Forwarded-Proto para saber si la petición fue HTTPS.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# En producción (HTTPS) las cookies de sesión y CSRF solo viajan cifradas.
+HTTPS = env_bool("DJANGO_HTTPS", False)
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
+SESSION_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+# HSTS desactivado por defecto: el sandbox usa un certificado autofirmado y una
+# IP pública que cambia en cada sesión (activarlo bloquearía el acceso).
+SECURE_HSTS_SECONDS = int(env("DJANGO_HSTS_SECONDS", "0"))
+# La redirección HTTP -> HTTPS la hace Nginx (deja /healthz en HTTP).
+SECURE_SSL_REDIRECT = False
 
 # --- Aplicaciones ----------------------------------------------------------
 INSTALLED_APPS = [
@@ -109,6 +128,18 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Logs (stdout, recogidos por Docker) -------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "simple": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", "INFO")},
+    "loggers": {"django.db.backends": {"level": "WARNING"}},
+}
 
 # Runner con informe de ejecución opcional (--informe DIR). Ver docs/pruebas/.
 TEST_RUNNER = "reservas.tests.runner.RunnerConInforme"

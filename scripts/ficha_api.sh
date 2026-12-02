@@ -7,6 +7,7 @@
 #   1 reasignación (Ana -> Camila).
 #
 # Uso:  BASE_URL=http://localhost:8000 bash scripts/ficha_api.sh
+#       BASE_URL=https://<IP_PUBLICA_EC2> CURL_OPTS=-k bash scripts/ficha_api.sh   # cert. autofirmado
 # Requiere: curl y jq. Usuarios demo de `manage.py crear_datos_demo`
 # (contraseñas configurables por variables de entorno).
 set -euo pipefail
@@ -16,6 +17,7 @@ API="$BASE_URL/api/v1"
 PASS_EST="${PASS_EST:-demo12345}"
 PASS_PERSONAL="${PASS_PERSONAL:-personal123}"
 PASS_ADMIN="${PASS_ADMIN:-admin123}"
+read -r -a CURL_EXTRA <<<"${CURL_OPTS:-}"
 
 fallos=0
 ok()   { printf '  \033[32m✔\033[0m %s\n' "$1"; }
@@ -25,13 +27,13 @@ esperar() { # esperar <descripcion> <esperado> <obtenido>
 }
 
 token() {
-  curl -fsS -X POST "$API/auth/token/" -d "username=$1" -d "password=$2" | jq -r .token
+  curl "${CURL_EXTRA[@]}" -fsS -X POST "$API/auth/token/" -d "username=$1" -d "password=$2" | jq -r .token
 }
 # llamar <token> <método> <ruta> [json] -> imprime "<código>\n<cuerpo>"
 llamar() {
   local args=(-sS -o /tmp/ficha_body.$$ -w '%{http_code}' -X "$2" -H "Authorization: Token $1")
   [[ $# -ge 4 ]] && args+=(-H 'Content-Type: application/json' -d "$4")
-  local code; code=$(curl "${args[@]}" "$API$3")
+  local code; code=$(curl "${CURL_EXTRA[@]}" "${args[@]}" "$API$3")
   echo "$code"; cat /tmp/ficha_body.$$; rm -f /tmp/ficha_body.$$
 }
 codigo() { head -n1 <<<"$1"; }
