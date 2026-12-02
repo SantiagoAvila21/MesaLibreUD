@@ -74,6 +74,6 @@ echo "== Datos de PostgreSQL en el volumen EBS"; findmnt -no SOURCE,TARGET,FSTYP
 echo "== Consumo de recursos"; docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 echo "== Disco"; df -h / /data | sed 1d
 echo "== Archivos de secretos en disco (.env) bajo /opt/mesalibre"; find /opt/mesalibre -name "*.env" -o -name ".env" | grep -v "config.env" || echo "ninguno"
-echo "== Migraciones aplicadas"; docker exec mesalibre-db-1 psql -U mesalibre -d mesalibre -tAc "SELECT app||\".\"||name FROM django_migrations WHERE app=\$\$reservas\$\$ ORDER BY id"
+echo "== Migraciones aplicadas"; docker exec mesalibre-db-1 psql -U mesalibre -d mesalibre -tAc "SELECT concat_ws(chr(46), app, name) FROM django_migrations WHERE app = chr(114)||chr(101)||chr(115)||chr(101)||chr(114)||chr(118)||chr(97)||chr(115) ORDER BY id"
 ' 2>&1 | bloque
 } | sanear

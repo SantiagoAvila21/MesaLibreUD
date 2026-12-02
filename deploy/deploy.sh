@@ -14,7 +14,10 @@
 #   ESCALA=2                número de réplicas de `web` (ensayo de escalamiento).
 #   GUNICORN_WORKERS=2      workers por réplica.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+# Ruta FÍSICA de la versión (no el enlace /opt/mesalibre/current): así los
+# montajes (p. ej. la configuración de Nginx) apuntan a esta versión y Compose
+# recrea los contenedores cuando cambia.
+cd "$(cd "$(dirname "$0")/.." && pwd -P)"
 
 REGION="${AWS_REGION:-us-east-1}"
 CERTS_DIR="${CERTS_DIR:-/opt/mesalibre/certs}"
