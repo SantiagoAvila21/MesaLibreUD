@@ -17,6 +17,7 @@ db.sqlite3
 .env
 *.env
 !.env.example
+!deploy/aws/config.env
 
 # IDE / SO
 .idea/
@@ -36,3 +37,6 @@ postgres_data/
 .coverage
 .coverage.*
 htmlcov/
+
+# Estado local del despliegue AWS (IDs de recursos, IPs)
+deploy/aws/.estado.env
