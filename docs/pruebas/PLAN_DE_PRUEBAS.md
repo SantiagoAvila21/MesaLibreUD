@@ -70,7 +70,7 @@ seguridad y SBOM (Fases 4 y 5b).
 | Unitarias | U01–U30 | `reservas/tests/test_unitarias.py` | Una regla de dominio por caso (`services.py`) | `TestCase` (cada caso corre en una transacción que se revierte); datos de 1–5 estudiantes calculables a mano; caso habitual + casos límite |
 | Integración | I01–I02 | `test_integracion.py` | Ficha por la API `/api/v1/` y en el dominio, verificada con SQL | `APIClient` sobre la base migrada + `scripts/sql/verificar_ficha.sql` |
 | Integración concurrente | I03–I07 | `test_concurrencia.py` | Bloqueo `FOR UPDATE` real: carreras de solicitudes, cancelaciones y retiros | `TransactionTestCase` + hilos con conexiones propias + barrera de arranque |
-| Integración de comandos | I08–I10 | `test_comandos.py` | Datos demo y ensayo de carga respetan las reglas | `call_command` |
+| Integración de comandos | I08–I14 | `test_comandos.py` | Datos demo, ensayo de carga y verificación de la invariante (incluida la detección de violaciones en el estado final y en el historial) | `call_command` |
 | Integración HTTP real | — | `scripts/integracion_ficha.py` | Ficha contra `runserver` en **BD migrada** y en **BD limpia** | HTTP real (urllib) + SQL con psycopg; evidencia en `evidencias/` |
 | API funcional | A01–A11 | `test_api.py` | Autenticación, roles, códigos de negocio (409/422/404), cierre, salud | `APIClient` con token |
 | Contrato | C01–C05 | `test_contrato.py` | Respuestas frente a `openapi.yaml` | `jsonschema` en modo estricto (sin campos no documentados) + cobertura del 100 % de las combinaciones ruta·método·código |
@@ -94,12 +94,12 @@ migraciones** del proyecto y la elimina al terminar.
 | R07 | U11, I01, I02, I05 |
 | R08 | U13, U14, U15, U22, I01, I02, I06, W06 |
 | R09 | U30, I01, A09, W06, W09 |
-| R10 | U12, U29, I01, I02, I03, I07, I09, I10 |
+| R10 | U12, U29, I01, I02, I03, I07, I09, I10, I11, I12, I13, I14 |
 | R11 | U19, U20, U21, U22, U23, A10, W07 |
 | R12 | U16, U17, U18, U23, A06, W01, W03 |
 | R13 | U24 |
 | R14 | U25, U26, U27, U28, I08, I09, A05, A10 |
-| R15 | A01, A02, A03, A06, W03, W04, W05, W08 |
+| R15 | A01, A02, A03, A06, I11, W03, W04, W05, W08 |
 | R16 | C01, C02, C03, C04, C05, A02 |
 | R17 | A11 |
 
