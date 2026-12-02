@@ -1,0 +1,21 @@
+{
+  "etiqueta": "r1-alto",
+  "tasa_objetivo": 110,
+  "duracion": "2m",
+  "peticiones": 11099,
+  "ops_por_segundo": 90.33689540205422,
+  "p95_ms": 3188.6449574000003,
+  "p95_lectura_ms": 3181.3589965999995,
+  "p95_escritura_ms": 3219.4484414999997,
+  "p99_ms": 3689.0180838200004,
+  "mediana_ms": 2715.582043,
+  "tasa_errores": 0,
+  "conflictos_409": 205,
+  "iteraciones_perdidas": 2102,
+  "vus_max": 250,
+  "umbrales": {
+    "http_req_duration{tipo:lectura}": false,
+    "http_req_failed": true,
+    "http_req_duration{tipo:escritura}": false
+  }
+}
