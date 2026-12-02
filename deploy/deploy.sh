@@ -65,7 +65,7 @@ fi
 
 # --- Verificación ----------------------------------------------------------------
 for _ in $(seq 1 45); do
-  if curl -fsSk -m 3 https://127.0.0.1/readyz >/dev/null; then
+  if curl -fsSk -m 3 https://127.0.0.1/readyz >/dev/null 2>&1; then
     log "Listo: https://${PUBLIC_IP}/  (versión ${GIT_SHA}, réplicas web=${ESCALA:-1})"
     "${COMPOSE[@]}" ps --format 'table {{.Service}}\t{{.Status}}'
     exit 0
