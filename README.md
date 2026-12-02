@@ -155,13 +155,13 @@ Plan, trazabilidad requisito → caso y criterios de aceptación:
 
 ```bash
 pip install -r requirements-dev.txt               # incluye coverage
-python manage.py test reservas                    # 65 casos (requiere PostgreSQL)
+python manage.py test reservas                    # 69 casos (requiere PostgreSQL)
 python scripts/integracion_ficha.py               # ficha por HTTP en BD migrada y BD limpia
 python scripts/generar_reportes_pruebas.py        # todo lo anterior + regenera los reportes
 ```
 
 Niveles: unitarias por regla (U01–U30), integración y concurrencia real con
-hilos (I01–I10), API funcional (A01–A11), contrato OpenAPI estricto (C01–C05)
+hilos, comandos e invariante (I01–I14), API funcional (A01–A11), contrato OpenAPI estricto (C01–C05)
 y vistas web (W01–W09).
 
 ## Ensayo de escalamiento
