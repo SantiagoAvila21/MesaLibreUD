@@ -35,6 +35,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "rest_framework.authtoken",
+    "drf_spectacular",
     "reservas",
 ]
 
@@ -106,3 +109,36 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- API REST (ADR 0002) ---------------------------------------------------
+REST_FRAMEWORK = {
+    # Token primero: sin credenciales la API responde 401 (no 403).
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "reservas.api.excepciones.manejar_excepcion",
+    # Limita intentos de obtención de token (fuerza bruta). Ajustable para la
+    # prueba de carga, donde todos los usuarios virtuales salen de una IP.
+    "DEFAULT_THROTTLE_RATES": {"auth": env("DRF_THROTTLE_AUTH", "20/min")},
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "MesaLibreUD API",
+    "DESCRIPTION": (
+        "Reservas de almuerzos del comedor universitario: turnos, solicitudes, "
+        "lista de espera con reasignación (ADR 0001) y retiros."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "ENUM_NAME_OVERRIDES": {
+        "EstadoTurnoEnum": "reservas.models.EstadoTurno",
+        "EstadoReservaEnum": "reservas.models.EstadoReserva",
+        "TipoEventoEnum": "reservas.models.TipoEvento",
+    },
+}
