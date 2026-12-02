@@ -1,7 +1,7 @@
 {
   "modo": "limpia",
   "base_de_datos": {
-    "nombre": "mesalibre_limpia_20261202040501",
+    "nombre": "mesalibre_limpia_20261202165236",
     "migraciones_reservas": [
       "reservas.0001_initial",
       "reservas.0002_turno_cerrado_en"
@@ -19,8 +19,8 @@
     ],
     "turno": {
       "id": 2,
-      "fecha": "2030-02-21",
-      "hora": "13:31",
+      "fecha": "2030-08-15",
+      "hora": "12:36",
       "cupos_totales": 2
     },
     "orden_de_solicitudes": [
@@ -123,7 +123,7 @@
           "token": "***"
         }
       },
-      "ms": 1272.8
+      "ms": 932.3
     },
     {
       "paso": "token personal",
@@ -142,7 +142,7 @@
           "token": "***"
         }
       },
-      "ms": 1140.5
+      "ms": 1031.9
     },
     {
       "paso": "token ana",
@@ -161,7 +161,7 @@
           "token": "***"
         }
       },
-      "ms": 1160.7
+      "ms": 926.8
     },
     {
       "paso": "token bruno",
@@ -180,7 +180,7 @@
           "token": "***"
         }
       },
-      "ms": 1073.3
+      "ms": 986.2
     },
     {
       "paso": "token camila",
@@ -199,7 +199,7 @@
           "token": "***"
         }
       },
-      "ms": 1117.8
+      "ms": 991.6
     },
     {
       "paso": "crear turno (2 cupos)",
@@ -208,8 +208,8 @@
         "ruta": "/api/v1/turnos/",
         "autorizacion": "Token ***",
         "cuerpo": {
-          "fecha": "2030-02-21",
-          "hora": "13:31",
+          "fecha": "2030-08-15",
+          "hora": "12:36",
           "cupos_totales": 2
         }
       },
@@ -217,11 +217,11 @@
         "codigo": 201,
         "cuerpo": {
           "id": 2,
-          "fecha": "2030-02-21",
-          "hora": "13:31:00",
+          "fecha": "2030-08-15",
+          "hora": "12:36:00",
           "cupos_totales": 2,
           "estado": "ABIERTO",
-          "inicio": "2030-02-21T13:31:00-05:00",
+          "inicio": "2030-08-15T12:36:00-05:00",
           "admite_solicitudes": true,
           "entregados": 0,
           "pendientes_retiro": 0,
@@ -230,7 +230,7 @@
           "cerrado_en": null
         }
       },
-      "ms": 113.6
+      "ms": 76.9
     },
     {
       "paso": "solicitud de Ana",
@@ -246,8 +246,8 @@
           "id": 1,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -256,12 +256,12 @@
             "nombre": "Ana"
           },
           "estado": "CONFIRMADA",
-          "solicitada_en": "2026-12-02T04:05:31.937764-05:00",
-          "confirmada_en": "2026-12-02T04:05:31.937764-05:00",
+          "solicitada_en": "2026-12-02T16:52:56.852965-05:00",
+          "confirmada_en": "2026-12-02T16:52:56.852965-05:00",
           "posicion_en_espera": null
         }
       },
-      "ms": 128.8
+      "ms": 75.9
     },
     {
       "paso": "solicitud de Bruno",
@@ -277,8 +277,8 @@
           "id": 2,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -287,12 +287,12 @@
             "nombre": "Bruno"
           },
           "estado": "CONFIRMADA",
-          "solicitada_en": "2026-12-02T04:05:32.074644-05:00",
-          "confirmada_en": "2026-12-02T04:05:32.074644-05:00",
+          "solicitada_en": "2026-12-02T16:52:56.943628-05:00",
+          "confirmada_en": "2026-12-02T16:52:56.943628-05:00",
           "posicion_en_espera": null
         }
       },
-      "ms": 135.1
+      "ms": 87.7
     },
     {
       "paso": "solicitud de Camila",
@@ -308,8 +308,8 @@
           "id": 3,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -318,12 +318,12 @@
             "nombre": "Camila"
           },
           "estado": "EN_ESPERA",
-          "solicitada_en": "2026-12-02T04:05:32.181665-05:00",
+          "solicitada_en": "2026-12-02T16:52:57.011860-05:00",
           "confirmada_en": null,
           "posicion_en_espera": 1
         }
       },
-      "ms": 101.0
+      "ms": 70.1
     },
     {
       "paso": "cancelar Ana (1ª vez)",
@@ -339,8 +339,8 @@
           "id": 1,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -349,12 +349,12 @@
             "nombre": "Ana"
           },
           "estado": "CANCELADA",
-          "solicitada_en": "2026-12-02T04:05:31.937764-05:00",
-          "confirmada_en": "2026-12-02T04:05:31.937764-05:00",
+          "solicitada_en": "2026-12-02T16:52:56.852965-05:00",
+          "confirmada_en": "2026-12-02T16:52:56.852965-05:00",
           "posicion_en_espera": null
         }
       },
-      "ms": 98.5
+      "ms": 98.4
     },
     {
       "paso": "cancelar Ana (2ª vez)",
@@ -370,8 +370,8 @@
           "id": 1,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -380,12 +380,12 @@
             "nombre": "Ana"
           },
           "estado": "CANCELADA",
-          "solicitada_en": "2026-12-02T04:05:31.937764-05:00",
-          "confirmada_en": "2026-12-02T04:05:31.937764-05:00",
+          "solicitada_en": "2026-12-02T16:52:56.852965-05:00",
+          "confirmada_en": "2026-12-02T16:52:56.852965-05:00",
           "posicion_en_espera": null
         }
       },
-      "ms": 92.7
+      "ms": 59.6
     },
     {
       "paso": "estado e historial de Camila",
@@ -401,8 +401,8 @@
           "id": 3,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -411,29 +411,29 @@
             "nombre": "Camila"
           },
           "estado": "CONFIRMADA",
-          "solicitada_en": "2026-12-02T04:05:32.181665-05:00",
-          "confirmada_en": "2026-12-02T04:05:32.290425-05:00",
+          "solicitada_en": "2026-12-02T16:52:57.011860-05:00",
+          "confirmada_en": "2026-12-02T16:52:57.118028-05:00",
           "posicion_en_espera": null,
           "historial": [
             {
               "tipo": "SOLICITADA",
-              "ocurrido_en": "2026-12-02T04:05:32.187665-05:00",
+              "ocurrido_en": "2026-12-02T16:52:57.016864-05:00",
               "reserva_relacionada": null
             },
             {
               "tipo": "PUESTA_EN_ESPERA",
-              "ocurrido_en": "2026-12-02T04:05:32.195251-05:00",
+              "ocurrido_en": "2026-12-02T16:52:57.022854-05:00",
               "reserva_relacionada": null
             },
             {
               "tipo": "CUPO_REASIGNADO",
-              "ocurrido_en": "2026-12-02T04:05:32.292426-05:00",
+              "ocurrido_en": "2026-12-02T16:52:57.120033-05:00",
               "reserva_relacionada": 1
             }
           ]
         }
       },
-      "ms": 79.8
+      "ms": 54.6
     },
     {
       "paso": "retiro de Bruno (1ª vez)",
@@ -449,8 +449,8 @@
           "id": 2,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -459,12 +459,12 @@
             "nombre": "Bruno"
           },
           "estado": "ENTREGADA",
-          "solicitada_en": "2026-12-02T04:05:32.074644-05:00",
-          "confirmada_en": "2026-12-02T04:05:32.074644-05:00",
+          "solicitada_en": "2026-12-02T16:52:56.943628-05:00",
+          "confirmada_en": "2026-12-02T16:52:56.943628-05:00",
           "posicion_en_espera": null
         }
       },
-      "ms": 109.7
+      "ms": 91.5
     },
     {
       "paso": "retiro de Bruno (2ª vez)",
@@ -480,8 +480,8 @@
           "id": 2,
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "estudiante": {
@@ -490,12 +490,12 @@
             "nombre": "Bruno"
           },
           "estado": "ENTREGADA",
-          "solicitada_en": "2026-12-02T04:05:32.074644-05:00",
-          "confirmada_en": "2026-12-02T04:05:32.074644-05:00",
+          "solicitada_en": "2026-12-02T16:52:56.943628-05:00",
+          "confirmada_en": "2026-12-02T16:52:56.943628-05:00",
           "posicion_en_espera": null
         }
       },
-      "ms": 99.9
+      "ms": 89.9
     },
     {
       "paso": "tablero del turno",
@@ -510,8 +510,8 @@
         "cuerpo": {
           "turno": {
             "id": 2,
-            "fecha": "2030-02-21",
-            "hora": "13:31:00",
+            "fecha": "2030-08-15",
+            "hora": "12:36:00",
             "estado": "ABIERTO"
           },
           "cupos_totales": 2,
@@ -529,7 +529,7 @@
                 "codigo": "A0002",
                 "nombre": "Bruno"
               },
-              "entregada_en": "2026-12-02T04:05:32.563438-05:00"
+              "entregada_en": "2026-12-02T16:52:57.316611-05:00"
             }
           ],
           "detalle_pendientes": [
@@ -540,7 +540,7 @@
                 "codigo": "A0003",
                 "nombre": "Camila"
               },
-              "confirmada_en": "2026-12-02T04:05:32.290425-05:00"
+              "confirmada_en": "2026-12-02T16:52:57.118028-05:00"
             }
           ],
           "detalle_espera": [],
@@ -558,12 +558,12 @@
                 "codigo": "A0001",
                 "nombre": "Ana"
               },
-              "ocurrido_en": "2026-12-02T04:05:32.292426-05:00"
+              "ocurrido_en": "2026-12-02T16:52:57.120033-05:00"
             }
           ]
         }
       },
-      "ms": 95.6
+      "ms": 78.6
     }
   ]
 }
