@@ -41,13 +41,17 @@ def stats(ruta):
 
 def distribucion(ruta):
     filas = [linea.split() for linea in ruta.read_text(encoding="utf-8").splitlines() if linea.strip()]
+    filas = [f for f in filas if len(f) == 2 and f[1] != "upstream="]  # respuestas del propio Nginx
     total = sum(int(n) for n, _ in filas) or 1
     return ", ".join(f"{u.split('=')[1]}: {int(n)} ({int(n) * 100 / total:.0f} %)" for n, u in filas)
 
 
 def main(carpeta):
     carpeta = Path(carpeta)
-    ejecuciones = sorted(carpeta.glob("r*-*.json"), key=lambda p: (p.stem.split("-")[0], p.stem.endswith("alto")))
+    ejecuciones = sorted(
+        (p for p in carpeta.glob("r*-*.json") if "." not in p.stem),  # excluye *.invariante.json
+        key=lambda p: (p.stem.split("-")[0], p.stem.endswith("alto")),
+    )
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     print("# Resultados del ensayo de escalamiento")
     print()
