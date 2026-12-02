@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fallo controlado y recuperación (Fase 5b, RA9). Se ejecuta desde el equipo
+# Fallo controlado y recuperación (Fase 5b, RA8). Se ejecuta desde el equipo
 # del operador contra la EC2 de deploy/aws/.estado.env.
 #
 # Mientras ops/sonda.py mide desde fuera (/healthz, /readyz y una lectura real

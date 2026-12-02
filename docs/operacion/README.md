@@ -1,4 +1,4 @@
-# Operación y observabilidad (Fase 5b, RA8–RA9)
+# Operación y observabilidad (Fases 5b y 6, RA8)
 
 Ensayo del 2 de diciembre de 2026 en el sandbox de AWS Academy: EC2 `t3.small`,
 2 réplicas de `web`, versión `c5157f9`. Datos crudos en [datos/](datos/).

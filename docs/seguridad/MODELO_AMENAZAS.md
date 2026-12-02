@@ -1,4 +1,4 @@
-# Modelo de amenazas (STRIDE) — Fase 5b, RA10
+# Modelo de amenazas (STRIDE) — Fase 5b, RA9
 
 Alcance: la aplicación desplegada en una EC2 del sandbox de AWS Academy
 (Nginx → Django/Gunicorn → PostgreSQL, ver [ADR 0001 §9.5](../adr/ADR_0001_reasignacion_de_cupos.md)),

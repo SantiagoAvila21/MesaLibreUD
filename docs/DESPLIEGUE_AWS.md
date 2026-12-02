@@ -129,7 +129,7 @@ llave `vockey`, con SSH restringido a la IP del desarrollador).
 | Job | Pasos |
 |---|---|
 | `calidad` | Gitleaks sobre todo el historial (falla si hay secretos), Ruff (incluye reglas de seguridad `S`), Bandit (severidad ≥ media, también `ops/`) y pip-audit sobre `requirements.txt` |
-| `pruebas` | Servicio PostgreSQL 16; `check`, `makemigrations --check`, `check --deploy`; contrato OpenAPI igual al generado; 80 pruebas con cobertura ≥ 90 % e informe; ficha por HTTP en BD migrada y BD limpia; artefactos con los reportes |
+| `pruebas` | Servicio PostgreSQL 16; `check`, `makemigrations --check`, `check --deploy`; contrato OpenAPI igual al generado; 83 pruebas con cobertura ≥ 90 % e informe; ficha por HTTP en BD migrada y BD limpia; artefactos con los reportes |
 | `imagen` | Build con Buildx y caché; Trivy (tabla de HIGH/CRITICAL, y **falla con CRITICAL corregibles**); **SBOM CycloneDX** como artefacto; en `main`, push a `ghcr.io/<owner>/<repo>:sha-<commit>` y `:latest` |
 
 **`.github/workflows/deploy.yml`** (manual, `workflow_dispatch`): lee las

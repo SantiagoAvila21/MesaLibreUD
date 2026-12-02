@@ -1,4 +1,4 @@
-# Análisis de seguridad: código, dependencias, imagen y secretos (Fase 5b, RA10)
+# Análisis de seguridad: código, dependencias, imagen y secretos (Fase 5b, RA9)
 
 Ejecutado el 2 de diciembre de 2026 sobre la versión `c5157f9`
 (rama `ops/observabilidad-seguridad`). Las mismas herramientas corren en cada PR

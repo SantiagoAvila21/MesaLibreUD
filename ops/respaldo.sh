@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Respaldo de PostgreSQL con prueba de restauración (Fase 5b, RA9).
+# Respaldo de PostgreSQL con prueba de restauración (Fase 5b, RA8).
 # Se ejecuta desde el equipo del operador contra la EC2 de deploy/aws/.estado.env.
 #
 #   1. pg_dump (formato custom) a /data/respaldos/ en el volumen EBS de datos.

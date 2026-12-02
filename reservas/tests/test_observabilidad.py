@@ -23,7 +23,7 @@ class RequestIdTests(BaseAPITestCase):
     def test_o01_request_id_se_propaga(self):
         """O01 · El id de petición de Nginx se conserva y se devuelve en la respuesta.
 
-        Requisito: RA8 (correlación Nginx ↔ Django)
+        Requisito: R18 (correlación Nginx ↔ Django)
         Entrada: GET /healthz con X-Request-ID válido; GET /healthz sin cabecera.
         Esperado: el mismo id en la respuesta; sin cabecera, se genera uno de 32 hex.
         """
@@ -36,7 +36,7 @@ class RequestIdTests(BaseAPITestCase):
     def test_o02_request_id_invalido_se_reemplaza(self):
         """O02 · Un X-Request-ID con caracteres no permitidos no llega a los logs.
 
-        Requisito: RA8 / RA10 (inyección en logs)
+        Requisito: R18, R20 (inyección en logs)
         Entrada: X-Request-ID con salto de línea y texto falso de log; otro de 3 caracteres.
         Esperado: ambos se reemplazan por un id generado (32 hex); el texto inyectado no aparece.
         """
@@ -55,7 +55,7 @@ class LogsEstructuradosTests(BaseAPITestCase):
     def test_o03_linea_de_acceso_json_sin_secretos(self):
         """O03 · Cada petición deja una línea JSON con request_id, ruta, estado, duración y usuario.
 
-        Requisito: RA8 (logs estructurados)
+        Requisito: R18 (logs estructurados)
         Entrada: Ana obtiene un token (POST con contraseña) y lista sus reservas con X-Request-ID.
         Esperado: 2 líneas JSON; la del listado con estado 200, usuario_id de Ana y el mismo
         request_id; ninguna contiene la contraseña ni el token.
@@ -81,7 +81,7 @@ class LogsEstructuradosTests(BaseAPITestCase):
     def test_o04_eventos_de_dominio_tras_confirmar(self):
         """O04 · La reasignación deja un log de dominio, emitido solo al confirmar la transacción.
 
-        Requisito: RA8 (trazabilidad de la reasignación, ADR 0001 §10)
+        Requisito: R18 (trazabilidad de la reasignación, ADR 0001 §10)
         Entrada: turno de 1 cupo; Ana confirmada, Bruno en espera; Ana cancela.
         Esperado: logs CANCELADA (Ana) y CUPO_REASIGNADO (Bruno, relacionada = Ana) con turno_id.
         """
@@ -104,7 +104,7 @@ class ModoDegradadoTests(BaseAPITestCase):
     def test_o05_readyz_503_sin_base_de_datos(self):
         """O05 · Sin base de datos, /readyz responde 503 y /healthz sigue en 200.
 
-        Requisito: RA9 (sondas separadas: vida vs. disponibilidad)
+        Requisito: R19 (sondas separadas: vida vs. disponibilidad)
         Entrada: la conexión a PostgreSQL lanza OperationalError.
         Esperado: /readyz 503 {"bd": "sin_conexion"} con log de error; /healthz 200.
         """
@@ -121,7 +121,7 @@ class ModoDegradadoTests(BaseAPITestCase):
     def test_o06_api_503_sin_base_de_datos(self):
         """O06 · Si la base de datos cae, la API responde 503 con Retry-After (degradación controlada).
 
-        Requisito: RA9 (comportamiento ante fallo de una dependencia)
+        Requisito: R19 (comportamiento ante fallo de una dependencia)
         Entrada: el listado de turnos lanza OperationalError (PostgreSQL detenido).
         Esperado: 503 {"codigo": "servicio_no_disponible"}, Retry-After 5, sin el texto interno;
         log ERROR con la causa.

@@ -2,7 +2,7 @@
 
 | ADR | Título | Estado |
 |---|---|---|
-| [0001](ADR_0001_reasignacion_de_cupos.md) | Reasignación de cupos en la lista de espera (alternativa A: misma transacción) | Aceptado v1.0 |
+| [0001](ADR_0001_reasignacion_de_cupos.md) | Reasignación de cupos en la lista de espera (alternativa A: misma transacción) | Aceptado v1.1 |
 | [0002](ADR_0002_api_rest_drf_openapi.md) | API REST con Django REST Framework y contrato OpenAPI | Aceptado |
 
 - La fuente de verdad son los archivos Markdown. El archivo
