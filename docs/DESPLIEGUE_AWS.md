@@ -1,300 +1,179 @@
-# Despliegue en AWS Academy (sandbox Learner Lab)
+# Despliegue en AWS Academy y CI/CD
 
-Documentación paso a paso de cómo se montó **MesaLibreUD** (Django + PostgreSQL +
-Docker Compose) en la instancia EC2 del sandbox, siguiendo el ADR 0001
-(secciones 9.4 y 10.3).
+Guía reproducible para desplegar **MesaLibreUD** desde una **copia limpia del
+repositorio** en el sandbox de AWS Academy, operarlo y retirarlo. Arquitectura y
+decisiones: [ADR 0001 §9.5 y §12](adr/ADR_0001_reasignacion_de_cupos.md).
+Evidencia de la última ejecución:
+[`despliegue/EVIDENCIA_DESPLIEGUE.md`](despliegue/EVIDENCIA_DESPLIEGUE.md).
 
-> **Fecha:** 1–2 de diciembre de 2026 · **Región:** `us-east-1` · **Cuenta:** `<AWS_ACCOUNT_ID>`
->
-> Los identificadores reales (cuenta, IPs, IDs de recursos, usuario del lab) se
-> reemplazaron por marcadores `<...>`. Cada sesión del Learner Lab genera valores nuevos.
+## 1. Qué se despliega
 
----
-
-## 1. Inventario del sandbox
+```
+Internet ──HTTPS 443 / HTTP 80──▶ EC2 t3.small (Amazon Linux 2023, IMDSv2)
+                                  └─ Docker Compose (proyecto "mesalibre")
+                                     ├─ nginx    TLS, redirección 80→443, X-Request-ID, balanceo
+                                     ├─ web ×N   Django + Gunicorn (usuario sin root, healthcheck)
+                                     ├─ migrate  migraciones + datos demo + estáticos (una vez)
+                                     └─ db       PostgreSQL 16 → volumen EBS montado en /data
+SSM Parameter Store (SecureString) ── secretos ──▶ leídos por el operador o por CI
+```
 
 | Recurso | Valor |
 |---|---|
-| Región | `us-east-1` (N. Virginia) |
-| Cuenta | `<AWS_ACCOUNT_ID>` |
-| Rol de consola (mis credenciales) | `<IAM_USER_O_ROL>` |
+| Región | `us-east-1` |
+| VPC | "Work VPC" del sandbox (subred pública con IP pública automática) |
+| EC2 | `t3.small` (2 vCPU, 2 GB): permite comparar 1 y 2 réplicas en la Fase 5 |
+| Discos | raíz 16 GB + **datos 10 GB** para PostgreSQL; `gp2`, cifrados, se borran al terminar la instancia |
+| Security group | `mesalibre-app-sg`: 80 y 443 desde Internet, **22 solo desde la IP del desarrollador (/32)** |
+| Secretos | `/mesalibre/db/password` y `/mesalibre/django/secret_key` (SecureString, generados al azar) |
+| Etiquetas | `Project=mesalibre` en todo lo creado (facilita el retiro) |
+| Kubernetes | **No** (ADR §12.4): un solo nodo; el sandbox no permite crear roles IAM para EKS; Compose cubre réplicas, reinicio, volúmenes y healthchecks |
 
-### Instancias EC2
+### Restricciones del sandbox (verificadas en la política `lab_policy`)
 
-| Rol | ID | Tipo | IP pública | IP privada | Key | Perfil IAM |
-|---|---|---|---|---|---|---|
-| **App** (despliegue) | `<INSTANCE_ID_APP>` | `t2.micro` (1 vCPU, 1 GB) | `<IP_PUBLICA_EC2>` | `<IP_PRIVADA_EC2>` | `vockey` | `LabInstanceProfile` (era `Work-Role`) |
-| IDE / generador de carga | `<INSTANCE_ID_GENERADOR>` | `t3.medium` | `<IP_PUBLICA_GENERADOR>` | `<IP_PRIVADA_GENERADOR>` | — | VSCode instance profile |
-
-- AMI: `al2023-ami-2023.12.20261127.0` (Amazon Linux 2023, x86_64).
-- La instancia **app** está en `VPC <VPC_ID_APP>`, subnet pública,
-  security group **`Ec2SecurityGroup`** (`<SECURITY_GROUP_ID>`).
-- La instancia IDE está en otra VPC (`<VPC_ID_GENERADOR>`).
-
-### Roles IAM relevantes
-
-| Rol | Permisos clave |
+| Restricción | Consecuencia en el diseño |
 |---|---|
-| `EC2InstanceRole` (perfil `Work-Role`) | **Sin** acceso a SSM → por eso fallaba el Parameter Store |
-| `LabRole` (perfil `LabInstanceProfile`) | `ssm:*`, `AmazonSSMManagedInstanceCore`, `AmazonEC2ContainerRegistryReadOnly` (ECR) |
+| Sin `iam:PassRole` | La EC2 se lanza **sin rol IAM**. Los secretos los lee de SSM el operador (o CI) y los entrega a la instancia **en memoria, por SSH (stdin)**: no se escriben en disco. `deploy/deploy.sh` también sabe leerlos de SSM si la instancia tuviera un rol. |
+| Volúmenes solo `gp2`/`standard`, ≤ 35 GB | `TIPO_VOLUMEN=gp2` en `deploy/aws/config.env` |
+| Tipos de instancia hasta `*.medium` | `t3.small` |
+| Solo AMI de Amazon | Amazon Linux 2023 (parámetro público de SSM) |
+| Credenciales y sandbox temporales (~3 h); al reiniciar, el sandbox queda vacío | Todo el aprovisionamiento es un script idempotente que se re-ejecuta en minutos |
 
-**Decisión:** se reasignó `LabInstanceProfile` (LabRole) a la instancia app,
-como indica el ADR ("usar el LabRole existente"). Con esto, SSM Parameter Store
-funciona desde la EC2 y además se confirma el acceso a ECR.
+## 2. Requisitos del operador
 
----
+- Git Bash (Windows) o una terminal bash (Linux/macOS), `ssh`, `curl`, `openssl`, `jq`.
+- AWS CLI v1 o v2. En Windows sin permisos de administrador:
+  ```bash
+  python -m venv ~/.venv-awscli && ~/.venv-awscli/Scripts/python -m pip install awscli
+  export AWS_CMD="$HOME/.venv-awscli/Scripts/python.exe -m awscli"
+  ```
+- Credenciales de la sesión del laboratorio en un **perfil local** (nunca en el repo):
+  ```bash
+  $AWS_CMD configure --profile mesalibre-lab     # access key, secret key, us-east-1
+  export AWS_PROFILE=mesalibre-lab
+  ```
+- La llave `vockey` del laboratorio en `~/.ssh/labsuser.pem`. En Windows hay que restringir su ACL (PowerShell):
+  `icacls $env:USERPROFILE\.ssh\labsuser.pem /inheritance:r /grant:r "$($env:USERNAME):(R)"`.
 
-## 2. Configuración local (AWS CLI)
-
-La consola local no tenía AWS CLI. Se instaló v2 en un directorio de usuario
-(sin `sudo`):
-
-```bash
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
-unzip -q -o awscliv2.zip
-./aws/install -i "$HOME/.local/aws-cli" -b "$HOME/.local/bin" --update
-```
-
-Credenciales temporales del sandbox → `~/.aws/credentials`:
-
-```ini
-[default]
-aws_access_key_id=<ACCESS_KEY_ID>
-aws_secret_access_key=<SECRET_ACCESS_KEY>
-aws_session_token=<SESSION_TOKEN>
-```
-
-Región → `~/.aws/config`:
-
-```ini
-[default]
-region = us-east-1
-output = json
-```
-
-Verificación:
+## 3. Paso a paso
 
 ```bash
-aws sts get-caller-identity
-# → Account <AWS_ACCOUNT_ID>, rol <IAM_USER_O_ROL>
+# 1) Infraestructura (idempotente, 3–5 min): secretos, security group, EC2 + Docker
+bash deploy/aws/aprovisionar.sh
+
+# 2) Despliegue de una versión (copia limpia del commit con git archive; build en la EC2)
+bash deploy/aws/desplegar.sh            # HEAD
+bash deploy/aws/desplegar.sh 1a2b3c4    # otro commit
+ESCALA=2 bash deploy/aws/desplegar.sh   # dos réplicas de web (Fase 5)
+
+# 3) Verificación y evidencia saneada (sin IPs ni IDs)
+bash deploy/aws/verificar.sh > docs/despliegue/EVIDENCIA_DESPLIEGUE.md
+source deploy/aws/.estado.env
+BASE_URL="https://$IP_PUBLICA" CURL_OPTS=-k bash scripts/ficha_api.sh   # RESULTADO: OK
+
+# 4) Retiro de TODOS los recursos (pide confirmación y verifica que no quede nada)
+bash deploy/aws/retirar.sh
 ```
 
----
-
-## 3. Acceso SSH a la EC2
-
-Se usó la llave provista (`labsuser.pem`, key name `vockey`). En WSL los permisos
-de `/mnt/c` no aplican, así que se copió a `~/.ssh/` y se puso `600`:
-
-```bash
-cp labsuser.pem ~/.ssh/labsuser.pem
-chmod 600 ~/.ssh/labsuser.pem
-ssh -i ~/.ssh/labsuser.pem ec2-user@<IP_PUBLICA_EC2>
+Salidas esperadas de `desplegar.sh`:
+```
+[deploy] Listo: https://<IP_PUBLICA_EC2>/  (versión <commit>, réplicas web=1)
+  HTTP  /healthz -> 200
+  HTTP  /        -> 301 (redirige a HTTPS)
+  HTTPS /readyz  -> {"estado": "ok", "bd": "ok"}
 ```
 
-> La llave **no** se versiona: se añadió `*.pem` a `.gitignore`.
+**Acceso.** Abrir `https://<IP_PUBLICA_EC2>/`. El certificado es autofirmado (no hay
+dominio en el sandbox), así que el navegador pide aceptar el riesgo. Usuarios demo:
+`admin`/`admin123`, `personal`/`personal123`, `ana`·`bruno`·`camila`/`demo12345`.
+La documentación de la API está en `/api/docs/`.
 
----
+**Qué hace cada script**
 
-## 4. Reasignación del rol IAM (LabRole)
+| Script | Dónde corre | Hace |
+|---|---|---|
+| `deploy/aws/aprovisionar.sh` | Operador | Valida identidad, VPC, subred y llave; crea los secretos en SSM; crea el security group y la regla SSH a tu IP; lanza la EC2 con `user-data.sh`; espera a Docker; guarda los IDs en `deploy/aws/.estado.env` (ignorado por git) |
+| `deploy/aws/user-data.sh` | EC2, al crearla | Instala Docker, Compose, Buildx, `git` y `jq`; crea 1 GB de swap; formatea y monta el volumen de datos en `/data` |
+| `deploy/aws/desplegar.sh` | Operador o CI | `git archive` del commit → `/opt/mesalibre/releases/<sha>` (conserva 3 versiones); lee SSM; ejecuta `deploy.sh` pasando los secretos por stdin; verifica desde fuera |
+| `deploy/deploy.sh` | EC2 | Certificado autofirmado para la IP; `docker compose` con el overlay de producción (build local, o `IMAGE` de GHCR); réplicas con `ESCALA`; espera `/readyz` |
+| `deploy/aws/verificar.sh` | Operador | Evidencia en Markdown con IPs e IDs reemplazados por marcadores |
+| `deploy/aws/retirar.sh` | Operador | Termina instancias, borra volúmenes sueltos, el security group y los secretos; verifica que el conteo final sea 0 |
 
-La EC2 traía `EC2InstanceRole`, que no permite `ssm:PutParameter/GetParameter/
-DeleteParameter` (verificado empíricamente). Se cambió a `LabRole`:
+## 4. Configuración y secretos
 
-```bash
-# Ver asociación actual
-aws ec2 describe-iam-instance-profile-associations \
-  --region us-east-1 \
-  --filters "Name=instance-id,Values=<INSTANCE_ID_APP>"
+| Dato | Dónde vive | En la imagen |
+|---|---|---|
+| `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` | SSM Parameter Store (SecureString) | No |
+| `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | Los calcula `deploy.sh` con la IP pública (IMDSv2) | No |
+| `DJANGO_DEBUG=false`, `DJANGO_HTTPS=true` | `docker-compose.prod.yml` | No |
+| Parámetros no secretos (región, tipo de instancia, discos) | `deploy/aws/config.env` (versionado) | No |
+| Llave SSH y credenciales del lab | `~/.ssh` y `~/.aws` del operador; GitHub Secrets para CI | No |
 
-# Reemplazar perfil
-aws ec2 replace-iam-instance-profile-association \
-  --region us-east-1 \
-  --association-id <ASSOCIATION_ID> \
-  --iam-instance-profile "Name=LabInstanceProfile"
-```
+El overlay de producción **falla si falta un secreto**
+(`${VAR:?falta ...}`); no hay contraseñas por defecto. Riesgo residual
+documentado: las variables de entorno de los contenedores son visibles con
+`docker inspect` para quien tenga acceso de administrador a la instancia (solo la
+llave `vockey`, con SSH restringido a la IP del desarrollador).
 
-Verificación desde la EC2 (los tres comandos del ADR 10.3):
+## 5. CI/CD (GitHub Actions)
 
-```bash
-aws ssm put-parameter --region us-east-1 --name /mesalibre/test \
-  --value "hola" --type SecureString --overwrite
-aws ssm get-parameter --region us-east-1 --name /mesalibre/test \
-  --with-decryption --query Parameter.Value --output text   # → hola
-aws ssm delete-parameter --region us-east-1 --name /mesalibre/test
-```
+**`.github/workflows/ci.yml`** (en cada PR y en cada push a `main`):
 
----
-
-## 5. Preparación del sistema en la EC2
-
-### Swap (la t2.micro tiene 1 GB de RAM)
-
-```bash
-sudo fallocate -l 1G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-```
-
-### Docker + Compose
-
-```bash
-sudo dnf install -y docker
-sudo systemctl enable --now docker
-sudo usermod -aG docker ec2-user
-
-# AL2023 no trae docker-compose-plugin por dnf → binario oficial:
-sudo mkdir -p /usr/local/lib/docker/cli-plugins
-sudo curl -sSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" \
-  -o /usr/local/lib/docker/cli-plugins/docker-compose
-sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
-```
-
-### Buildx (Compose v2 reciente lo exige)
-
-Docker 25 traía buildx `0.12.2`; Compose pedía `>= 0.17.0`. Se actualizó:
-
-```bash
-VER=$(curl -s https://api.github.com/repos/docker/buildx/releases/latest | \
-  grep -oP '"tag_name":\s*"v\K[0-9.]+' | head -1)
-sudo curl -sSL "https://github.com/docker/buildx/releases/download/v${VER}/buildx-v${VER}.linux-amd64" \
-  -o /usr/local/lib/docker/cli-plugins/docker-buildx
-sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
-```
-
-Resultado: Docker `25.0.14`, Compose `v5.8.1`, buildx `v0.39.1`.
-
----
-
-## 6. Secretos (SSM Parameter Store)
-
-Se guardaron dos secretos como `SecureString` (fuente de verdad; la EC2 los lee
-con el LabRole, sin archivos en disco):
-
-```bash
-aws ssm put-parameter --region us-east-1 --name /mesalibre/db/password \
-  --value "$DB_PW" --type SecureString --overwrite
-aws ssm put-parameter --region us-east-1 --name /mesalibre/django/secret_key \
-  --value "$SK" --type SecureString --overwrite
-```
-
-Parámetros:
-
-| Nombre | Uso |
+| Job | Pasos |
 |---|---|
-| `/mesalibre/db/password` | contraseña de PostgreSQL |
-| `/mesalibre/django/secret_key` | `DJANGO_SECRET_KEY` |
+| `calidad` | Ruff (incluye reglas de seguridad `S`), Bandit (severidad ≥ media) y pip-audit sobre `requirements.txt` |
+| `pruebas` | Servicio PostgreSQL 16; `check`, `makemigrations --check`, `check --deploy`; contrato OpenAPI igual al generado; 65 pruebas con cobertura ≥ 90 % e informe; ficha por HTTP en BD migrada y BD limpia; artefactos con los reportes |
+| `imagen` | Build con Buildx y caché; Trivy (tabla de HIGH/CRITICAL, y **falla con CRITICAL corregibles**); **SBOM CycloneDX** como artefacto; en `main`, push a `ghcr.io/<owner>/<repo>:sha-<commit>` y `:latest` |
 
----
+**`.github/workflows/deploy.yml`** (manual, `workflow_dispatch`): lee las
+credenciales de la sesión del lab desde GitHub Secrets (`AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY` y, si existe, `AWS_SESSION_TOKEN`) y la llave
+(`EC2_SSH_KEY`). Localiza la instancia `mesalibre-app` y ejecuta el **mismo**
+`deploy/aws/desplegar.sh` con `IMAGE=ghcr.io/...:sha-<commit>`. El
+`GITHUB_TOKEN` para descargar la imagen viaja por stdin y se cierra la sesión del
+registro después del `pull`. Termina con la prueba de humo `scripts/ficha_api.sh`
+contra la URL pública. Es manual porque las credenciales y la IP cambian en cada
+sesión del laboratorio: hay que actualizar los secretos de GitHub en cada sesión.
 
-## 7. Security group
+## 6. Consumo de recursos
 
-Se abrieron los puertos 80 y 443 (ADR 9.4) en `Ec2SecurityGroup`:
+Estimación con precios on-demand de referencia en `us-east-1` (verificar en la
+consola del laboratorio):
 
-```bash
-aws ec2 authorize-security-group-ingress --region us-east-1 \
-  --group-id <SECURITY_GROUP_ID> \
-  --ip-permissions '[{"IpProtocol":"tcp","FromPort":80,"ToPort":80,"IpRanges":[{"CidrIp":"0.0.0.0/0"}]},{"IpProtocol":"tcp","FromPort":443,"ToPort":443,"IpRanges":[{"CidrIp":"0.0.0.0/0"}]}]'
-```
+| Recurso | Precio de referencia | Por sesión de 3 h |
+|---|---|---|
+| EC2 t3.small | ~0,021 USD/h | ~0,06 USD |
+| EBS gp2 26 GB | ~0,10 USD/GB-mes | ~0,01 USD |
+| SSM Parameter Store estándar | sin costo | 0 |
 
----
+Consumo medido en reposo (ver evidencia): web ≈ 120 MiB, PostgreSQL ≈ 35 MiB,
+Nginx ≈ 8 MiB de RAM; disco raíz ≈ 3,8 GB usados (imágenes).
 
-## 8. Subir el código
-
-Desde la máquina local (excluyendo `.venv`, `.git`, `.pem`, `__pycache__`, etc.):
-
-```bash
-rsync -az --delete \
-  -e "ssh -i $HOME/.ssh/labsuser.pem" \
-  --exclude '.venv' --exclude '.git' --exclude '*.pem' --exclude '__pycache__' \
-  --exclude '*.pyc' --exclude '.env' --exclude 'staticfiles' \
-  ./ ec2-user@<IP_PUBLICA_EC2>:/home/ec2-user/app/
-```
-
----
-
-## 9. Despliegue
-
-El script `deploy/deploy.sh` lee los secretos de SSM, inyecta las variables de
-entorno y levanta Docker Compose:
+## 7. Operación
 
 ```bash
-cd /home/ec2-user/app
-bash deploy/deploy.sh
+source deploy/aws/config.env && source deploy/aws/.estado.env
+ssh -i ~/.ssh/labsuser.pem ec2-user@$IP_PUBLICA
+# en la EC2:
+docker ps --filter label=com.docker.compose.project=mesalibre
+docker logs -f mesalibre-web-1                      # logs de Django/Gunicorn
+docker logs -f mesalibre-nginx-1                    # incluye upstream=<réplica> rid=<X-Request-ID>
 ```
 
-Qué hace `deploy.sh`:
+- **Reinicio y persistencia:** servicios con `restart: unless-stopped`, Docker se
+  habilita al arrancar y los datos de PostgreSQL están en el volumen EBS
+  (`/data/postgres`). Probado con un reinicio completo de la EC2: `/readyz`
+  volvió en ~30 s y los datos se conservaron (ver la evidencia).
+- **Nueva versión:** `bash deploy/aws/desplegar.sh <commit>` (sin tiempo de
+  inactividad de la base; `web` y `nginx` se recrean).
 
-1. Obtiene la IP pública vía IMDSv2 (para `DJANGO_ALLOWED_HOSTS`).
-2. Lee `/mesalibre/db/password` y `/mesalibre/django/secret_key` de SSM.
-3. Exporta las variables y ejecuta `docker compose up -d --build`.
+## 8. Problemas frecuentes
 
-`docker-compose.yml` levanta: `db` (PostgreSQL, perfil de memoria bajo),
-`migrate` (migraciones + datos demo + `collectstatic`, corre una vez), `web`
-(Django/gunicorn) y `nginx` (puerto 80).
-
-### Verificación
-
-```bash
-# Estado de los contenedores
-docker compose ps
-
-# La app responde por la IP pública
-curl -i http://<IP_PUBLICA_EC2>/accounts/login/   # 200
-```
-
-Flujo end-to-end (login de `ana` → panel de estudiante):
-
-```bash
-curl -s -c cj.txt http://<IP_PUBLICA_EC2>/accounts/login/ -o login.html
-CSRF=$(grep -oP 'name="csrfmiddlewaretoken" value="\K[^"]+' login.html)
-curl -s -b cj.txt -c cj.txt \
-  -d "username=ana&password=demo12345&csrfmiddlewaretoken=$CSRF" \
-  -e http://<IP_PUBLICA_EC2>/accounts/login/ \
-  http://<IP_PUBLICA_EC2>/accounts/login/ -o /dev/null
-curl -s -b cj.txt http://<IP_PUBLICA_EC2>/estudiante/   # → "Bienvenido, Ana"
-```
-
----
-
-## 10. Comandos útiles de operación
-
-```bash
-# Logs
-docker compose logs -f web
-docker compose logs migrate
-
-# Re-desplegar tras cambios
-cd /home/ec2-user/app && rsync … && bash deploy/deploy.sh
-
-# Tumbar / levantar
-docker compose down          # mantiene el volumen de PostgreSQL
-docker compose up -d
-docker compose down -v       # borra también los datos
-
-# Ensayo de escalamiento dentro del contenedor
-docker compose exec web python manage.py ensayo_escalamiento --cupos 50 --solicitudes 200 --hilos 16
-```
-
----
-
-## 11. Resultados y decisiones
-
-| Punto del ADR (sección 12) | Estado |
+| Síntoma | Causa y solución |
 |---|---|
-| Acceso a SSM Parameter Store desde la EC2 con LabRole | ✅ Verificado (tras reasignar LabRole) |
-| Región | ✅ `us-east-1` |
-| Acceso a Amazon ECR | ✅ LabRole tiene `AmazonEC2ContainerRegistryReadOnly` |
-| Servicios: 2 EC2 + 1 EBS | App en `t2.micro`; IDE en `t3.medium` (posible generador de carga) |
-| Observabilidad | Logs de Docker (mínimo del ADR) |
-
-**Pendientes por resolver (fuera del alcance de esta sesión):**
-
-- Reglas de negocio de la sección 7.3 (EXPIRADA, cancelación solo del estudiante,
-  re-solicitar tras cancelar, turnos pasados).
-- Ensayo de escalamiento **1 vs 2 réplicas** (la `t2.micro` de 1 GB solo admite 1
-  réplica con holgura; conviene una instancia mayor para esa prueba).
-- Definir el objetivo medible del ensayo (umbral de p95) y completar la tabla 5.2.
-- TLS/HTTPS (443 abierto pero sin certificado todavía).
+| `Parameter name must be a fully qualified name` | Git Bash convierte `/mesalibre/...` en una ruta de Windows: los scripts usan `MSYS_NO_PATHCONV=1`. Ejecutar siempre los scripts, no los comandos sueltos |
+| `not authorized to perform: iam:PassRole` | El sandbox no permite asociar roles: dejar `PERFIL_IAM` vacío (valor por defecto) |
+| SSH `Permission denied (publickey)` | PEM equivocado, o ACL abierta en Windows (aplicar el `icacls` de la sección 2) |
+| SSH se queda esperando | Cambió tu IP pública: re-ejecutar `aprovisionar.sh`, que agrega la regla /32 para la IP actual |
+| El navegador alerta del certificado | Esperado (autofirmado). Continuar, o usar `curl -k` |
+| `falta DJANGO_SECRET_KEY` | Se ejecutó Compose sin pasar por `deploy.sh`; usar `desplegar.sh` |
