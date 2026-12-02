@@ -39,6 +39,7 @@ TIPOS = {
     "W": "Web (vistas HTML)",
     "O": "Observabilidad",
     "S": "Seguridad",
+    "M": "Arquitectura (modularidad)",
 }
 _CAMPOS = ("Requisito", "Entrada", "Esperado")
 
