@@ -17,7 +17,10 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# pip no se usa en ejecución: se desinstala tras instalar las dependencias. Así
+# la imagen no arrastra sus CVE (Trivy, Fase 5b: pip 25.0.1 y el setuptools
+# que trae incluido) y hay menos superficie de ataque.
+RUN pip install -r requirements.txt && pip uninstall -y pip
 
 COPY --chown=app:app . .
 RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
