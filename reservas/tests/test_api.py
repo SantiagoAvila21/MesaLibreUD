@@ -197,9 +197,10 @@ class SaludTests(BaseAPITestCase):
 
         Requisito: R17
         Entrada: GET /healthz y GET /readyz con la base de datos disponible.
-        Esperado: 200 {estado: ok}; 200 {estado: ok, bd: ok}.
+        Esperado: 200 {estado: ok, version: <commit desplegado>}; 200 {estado: ok, bd: ok}.
         """
         h, r = self.client.get("/healthz"), self.client.get("/readyz")
         self.obtenido(healthz=h.json(), readyz=r.json())
-        self.assertEqual((h.status_code, h.json()), (200, {"estado": "ok"}))
+        self.assertEqual((h.status_code, h.json()["estado"]), (200, "ok"))
+        self.assertIn("version", h.json())
         self.assertEqual((r.status_code, r.json()), (200, {"estado": "ok", "bd": "ok"}))
