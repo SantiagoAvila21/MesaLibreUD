@@ -1,0 +1,39 @@
+{% extends "reservas/base.html" %}
+{% block title %}Turnos · Personal · MesaLibreUD{% endblock %}
+
+{% block content %}
+<h1>Turnos del comedor</h1>
+
+{% if turnos %}
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Hora</th>
+        <th>Cupos</th>
+        <th>Entregados</th>
+        <th>Pendientes</th>
+        <th>En espera</th>
+        <th>Cupos libres</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for turno in turnos %}
+        <tr>
+          <td>{{ turno.fecha }}</td>
+          <td>{{ turno.hora }}</td>
+          <td>{{ turno.cupos_totales }}</td>
+          <td>{{ turno.entregados }}</td>
+          <td>{{ turno.pendientes_retiro }}</td>
+          <td>{{ turno.en_espera.count }}</td>
+          <td>{{ turno.cupos_libres }}</td>
+          <td><a class="boton" href="{% url 'personal_tablero' turno.id %}">Abrir tablero</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No hay turnos creados.</p>
+{% endif %}
+{% endblock %}

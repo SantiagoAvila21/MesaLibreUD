@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.eggs/
+
+# Django
+staticfiles/
+media/
+*.sqlite3
+db.sqlite3
+
+# Secretos / entorno
+.env
+*.env
+!.env.example
+
+# IDE / SO
+.idea/
+.vscode/
+.DS_Store
+
+# Logs
+*.log
+
+# Docker
+postgres_data/

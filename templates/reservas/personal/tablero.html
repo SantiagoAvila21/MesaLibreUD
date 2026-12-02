@@ -1,0 +1,117 @@
+{% extends "reservas/base.html" %}
+{% block title %}Tablero · {{ turno }} · MesaLibreUD{% endblock %}
+
+{% block content %}
+<h1>Tablero del turno</h1>
+<p><strong>{{ turno.fecha }} {{ turno.hora }}</strong> · {{ turno.cupos_totales }} cupos · {{ turno.get_estado_display }}</p>
+
+<table>
+  <tr>
+    <th>Entregados</th>
+    <th>Pendientes de retiro</th>
+    <th>Cupos libres</th>
+    <th>En espera</th>
+  </tr>
+  <tr>
+    <td>{{ entregados|length }}</td>
+    <td>{{ pendientes|length }}</td>
+    <td>{{ cupos_libres }}</td>
+    <td>{{ espera|length }}</td>
+  </tr>
+</table>
+
+<p>
+  Invariante (entregados + pendientes ≤ cupos):
+  {% if cumple_invariante %}<span class="ok-texto">✓ se cumple</span>
+  {% else %}<span class="error-texto">✗ VIOLADA</span>{% endif %}
+</p>
+
+<h2>Pendientes de retiro</h2>
+{% if pendientes %}
+  <table>
+    <thead>
+      <tr><th>Estudiante</th><th>Código</th><th>Confirmada</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for reserva in pendientes %}
+        <tr>
+          <td>{{ reserva.estudiante.nombre }}</td>
+          <td>{{ reserva.estudiante.codigo }}</td>
+          <td>{{ reserva.confirmada_en }}</td>
+          <td>
+            <form class="inline" method="post" action="{% url 'personal_retirar' reserva.id %}">
+              {% csrf_token %}
+              <button type="submit">Registrar retiro</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No hay reservas pendientes de retiro.</p>
+{% endif %}
+
+<h2>Entregados</h2>
+{% if entregados %}
+  <table>
+    <thead>
+      <tr><th>Estudiante</th><th>Código</th><th>Entregada</th></tr>
+    </thead>
+    <tbody>
+      {% for reserva in entregados %}
+        <tr>
+          <td>{{ reserva.estudiante.nombre }}</td>
+          <td>{{ reserva.estudiante.codigo }}</td>
+          <td>{{ reserva.entrega.entregada_en }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No hay entregas registradas.</p>
+{% endif %}
+
+<h2>Lista de espera</h2>
+{% if espera %}
+  <table>
+    <thead>
+      <tr><th>#</th><th>Estudiante</th><th>Código</th><th>Solicitada</th></tr>
+    </thead>
+    <tbody>
+      {% for reserva in espera %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ reserva.estudiante.nombre }}</td>
+          <td>{{ reserva.estudiante.codigo }}</td>
+          <td>{{ reserva.solicitada_en }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No hay personas en espera.</p>
+{% endif %}
+
+<h2>Cupos reasignados</h2>
+{% if reasignaciones %}
+  <table>
+    <thead>
+      <tr><th>Recibió el cupo</th><th>Reserva cancelada de</th><th>Fecha</th></tr>
+    </thead>
+    <tbody>
+      {% for evento in reasignaciones %}
+        <tr>
+          <td>{{ evento.reserva.estudiante.nombre }}</td>
+          <td>{{ evento.reserva_relacionada.estudiante.nombre|default:"—" }}</td>
+          <td>{{ evento.ocurrido_en }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>Sin reasignaciones.</p>
+{% endif %}
+
+<p><a class="boton segundo" href="{% url 'personal_home' %}">← Volver a turnos</a></p>
+{% endblock %}

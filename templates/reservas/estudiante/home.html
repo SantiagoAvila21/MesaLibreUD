@@ -1,0 +1,84 @@
+{% extends "reservas/base.html" %}
+{% block title %}Mis reservas · MesaLibreUD{% endblock %}
+
+{% block content %}
+<h1>Bienvenido, {{ estudiante.nombre }}</h1>
+
+<h2>Turnos abiertos</h2>
+{% if turnos_abiertos %}
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Hora</th>
+        <th>Cupos totales</th>
+        <th>Cupos libres</th>
+        <th>Mi solicitud</th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for turno in turnos_abiertos %}
+        <tr>
+          <td>{{ turno.fecha }}</td>
+          <td>{{ turno.hora }}</td>
+          <td>{{ turno.cupos_totales }}</td>
+          <td>{{ turno.cupos_libres }}</td>
+          <td>
+            {% if turno.mi_reserva %}
+              <span class="badge {{ turno.mi_reserva.estado|lower }}">{{ turno.mi_reserva.get_estado_display }}</span>
+              {% if turno.mi_posicion %} (posición {{ turno.mi_posicion }}){% endif %}
+            {% else %}
+              Sin solicitud
+            {% endif %}
+          </td>
+          <td>
+            {% if turno.mi_reserva %}
+              <a class="boton" href="{% url 'estudiante_detalle' turno.mi_reserva.id %}">Ver detalle</a>
+              {% if turno.mi_reserva.estado == "CONFIRMADA" or turno.mi_reserva.estado == "EN_ESPERA" %}
+                <form class="inline" method="post" action="{% url 'estudiante_cancelar' turno.mi_reserva.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="peligro">Cancelar</button>
+                </form>
+              {% endif %}
+            {% else %}
+              <form class="inline" method="post" action="{% url 'estudiante_solicitar' turno.id %}">
+                {% csrf_token %}
+                <button type="submit">Solicitar cupo</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No hay turnos abiertos en este momento.</p>
+{% endif %}
+
+<h2>Historial de mis solicitudes</h2>
+{% if historial %}
+  <table>
+    <thead>
+      <tr>
+        <th>Turno</th>
+        <th>Estado</th>
+        <th>Solicitada</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for reserva in historial %}
+        <tr>
+          <td>{{ reserva.turno.fecha }} {{ reserva.turno.hora }}</td>
+          <td><span class="badge {{ reserva.estado|lower }}">{{ reserva.get_estado_display }}</span></td>
+          <td>{{ reserva.solicitada_en }}</td>
+          <td><a class="boton" href="{% url 'estudiante_detalle' reserva.id %}">Detalle</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No tienes solicitudes todavía.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "reservas/base.html" %}
+{% block title %}Detalle de reserva · MesaLibreUD{% endblock %}
+
+{% block content %}
+<h1>Detalle de la solicitud</h1>
+
+<table>
+  <tr><th>Turno</th><td>{{ reserva.turno.fecha }} {{ reserva.turno.hora }}</td></tr>
+  <tr><th>Estado</th><td><span class="badge {{ reserva.estado|lower }}">{{ reserva.get_estado_display }}</span></td></tr>
+  <tr><th>Solicitada</th><td>{{ reserva.solicitada_en }}</td></tr>
+  <tr><th>Confirmada</th><td>{{ reserva.confirmada_en|default:"—" }}</td></tr>
+  {% if posicion %}
+    <tr><th>Posición en espera</th><td>{{ posicion }}</td></tr>
+  {% endif %}
+</table>
+
+{% if reserva.estado == "CONFIRMADA" or reserva.estado == "EN_ESPERA" %}
+  <p>
+    <form class="inline" method="post" action="{% url 'estudiante_cancelar' reserva.id %}">
+      {% csrf_token %}
+      <button type="submit" class="peligro">Cancelar esta reserva</button>
+    </form>
+  </p>
+{% endif %}
+
+<h2>Historial de eventos</h2>
+{% if eventos %}
+  <table>
+    <thead>
+      <tr><th>Evento</th><th>Fecha</th><th>Relacionada</th></tr>
+    </thead>
+    <tbody>
+      {% for evento in eventos %}
+        <tr>
+          <td>{{ evento.get_tipo_display }}</td>
+          <td>{{ evento.ocurrido_en }}</td>
+          <td>
+            {% if evento.reserva_relacionada %}
+              reserva de {{ evento.reserva_relacionada.estudiante.nombre }}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>Sin eventos registrados.</p>
+{% endif %}
+
+<p><a class="boton segundo" href="{% url 'estudiante_home' %}">← Volver</a></p>
+{% endblock %}
