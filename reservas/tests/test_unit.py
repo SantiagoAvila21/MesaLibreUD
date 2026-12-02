@@ -50,7 +50,7 @@ class PromoverSiguienteTests(BaseReservasTestCase):
         ana = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.ana.id)
         bruno = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.bruno.id)
 
-        services.cancelar_reserva(reserva_id=ana.id)
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
 
         bruno.refresh_from_db()
         self.assertEqual(bruno.estado, EstadoReserva.CONFIRMADA)
@@ -68,7 +68,7 @@ class PromoverSiguienteTests(BaseReservasTestCase):
         instante = timezone.now()
         Reserva.objects.filter(pk__in=[bruno.pk, camila.pk]).update(solicitada_en=instante)
 
-        services.cancelar_reserva(reserva_id=ana.id)
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
 
         bruno.refresh_from_db()
         camila.refresh_from_db()
@@ -78,7 +78,7 @@ class PromoverSiguienteTests(BaseReservasTestCase):
     def test_cancelar_con_lista_vacia_no_reasigna(self):
         turno = self.crear_turno(cupos=2)
         ana = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.ana.id)
-        services.cancelar_reserva(reserva_id=ana.id)
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
         ana.refresh_from_db()
         self.assertEqual(ana.estado, EstadoReserva.CANCELADA)
         self.assertFalse(EventoReserva.objects.filter(tipo=TipoEvento.CUPO_REASIGNADO).exists())
@@ -88,8 +88,8 @@ class IdempotenciaTests(BaseReservasTestCase):
     def test_cancelar_dos_veces_no_reasigna_dos_veces(self):
         turno = self.crear_turno(cupos=1)
         ana = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.ana.id)
-        services.cancelar_reserva(reserva_id=ana.id)
-        services.cancelar_reserva(reserva_id=ana.id)  # segunda vez: sin efecto
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)  # segunda vez: sin efecto
 
         ana.refresh_from_db()
         self.assertEqual(ana.estado, EstadoReserva.CANCELADA)
@@ -111,7 +111,7 @@ class IdempotenciaTests(BaseReservasTestCase):
         ana = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.ana.id)
         services.registrar_retiro(reserva_id=ana.id, personal=self.personal)
         with self.assertRaises(services.Conflicto):
-            services.cancelar_reserva(reserva_id=ana.id)
+            services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
 
 
 class InvarianteTests(BaseReservasTestCase):
@@ -120,7 +120,7 @@ class InvarianteTests(BaseReservasTestCase):
         ana = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.ana.id)
         bruno = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.bruno.id)
         camila = services.solicitar_cupo(turno_id=turno.id, estudiante_id=self.camila.id)
-        services.cancelar_reserva(reserva_id=ana.id)
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
         services.registrar_retiro(reserva_id=bruno.id, personal=self.personal)
         services.registrar_retiro(reserva_id=bruno.id, personal=self.personal)
 

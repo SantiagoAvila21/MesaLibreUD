@@ -5,7 +5,7 @@ Uso:
 
 Es idempotente (usa get_or_create), por lo que puede ejecutarse en cada arranque.
 """
-from datetime import date, time
+from datetime import date, time, timedelta
 
 from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
@@ -56,8 +56,9 @@ class Command(BaseCommand):
             )
 
         # Turno de ejemplo (mañana al mediodía, 2 cupos) para reproducir la ficha.
+        # Mañana y no hoy: los turnos ya iniciados no admiten solicitudes (7.3).
         turno, creado = Turno.objects.get_or_create(
-            fecha=date.today(),
+            fecha=date.today() + timedelta(days=1),
             hora=time(12, 0),
             defaults={"cupos_totales": 2},
         )

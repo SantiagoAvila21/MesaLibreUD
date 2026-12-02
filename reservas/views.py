@@ -10,6 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import services
@@ -18,9 +19,7 @@ from .models import (
     EstadoReserva,
     EstadoTurno,
     Estudiante,
-    EventoReserva,
     Reserva,
-    TipoEvento,
     Turno,
 )
 
@@ -104,12 +103,8 @@ def solicitar(request, turno_id):
         reserva = services.solicitar_cupo(
             turno_id=turno_id, estudiante_id=estudiante.id, actor=request.user
         )
-    except services.Conflicto as exc:
-        messages.error(request, exc.mensaje)
     except services.ErrorDeDominio as exc:
         messages.error(request, exc.mensaje)
-    except Turno.DoesNotExist:
-        messages.error(request, "El turno no existe.")
     else:
         estado = "confirmada" if reserva.estado == EstadoReserva.CONFIRMADA else "en espera"
         messages.success(request, f"Solicitud registrada: {estado}.")
@@ -120,10 +115,13 @@ def solicitar(request, turno_id):
 @require_POST
 def cancelar(request, reserva_id):
     estudiante = get_object_or_404(Estudiante, usuario=request.user)
+    # Solo el titular cancela (7.3): una reserva ajena responde 404.
     reserva = get_object_or_404(Reserva, pk=reserva_id, estudiante=estudiante)
     try:
-        services.cancelar_reserva(reserva_id=reserva.id, actor=request.user)
-    except services.Conflicto as exc:
+        services.cancelar_reserva(
+            reserva_id=reserva.id, estudiante_id=estudiante.id, actor=request.user
+        )
+    except services.ErrorDeDominio as exc:
         messages.error(request, exc.mensaje)
     else:
         messages.success(request, "Reserva cancelada.")
@@ -159,40 +157,31 @@ def home_personal(request):
 @grupo_requerido("Personal")
 def tablero(request, turno_id):
     turno = get_object_or_404(Turno, pk=turno_id)
+    return render(request, "reservas/personal/tablero.html", services.resumen_tablero(turno))
 
-    entregados = list(
-        Reserva.objects.filter(turno=turno, estado=EstadoReserva.ENTREGADA)
-        .select_related("estudiante")
-        .order_by("solicitada_en", "id")
-    )
-    pendientes = list(
-        Reserva.objects.filter(turno=turno, estado=EstadoReserva.CONFIRMADA)
-        .select_related("estudiante")
-        .order_by("solicitada_en", "id")
-    )
-    espera = list(
-        Reserva.objects.filter(turno=turno, estado=EstadoReserva.EN_ESPERA)
-        .select_related("estudiante")
-        .order_by("solicitada_en", "id")
-    )
-    reasignaciones = list(
-        EventoReserva.objects.filter(reserva__turno=turno, tipo=TipoEvento.CUPO_REASIGNADO)
-        .select_related("reserva__estudiante", "reserva_relacionada__estudiante")
-        .order_by("ocurrido_en", "id")
-    )
 
-    cupos_libres = turno.cupos_totales - (len(entregados) + len(pendientes))
+@grupo_requerido("Personal")
+@require_POST
+def cerrar_turno(request, turno_id):
+    try:
+        _, expiradas = services.cerrar_turno(turno_id=turno_id, actor=request.user)
+    except services.ErrorDeDominio as exc:
+        messages.error(request, exc.mensaje)
+    else:
+        messages.success(
+            request, f"Turno cerrado. Reservas en espera expiradas: {expiradas}."
+        )
+    return redirect("personal_tablero", turno_id=turno_id)
 
-    context = {
-        "turno": turno,
-        "entregados": entregados,
-        "pendientes": pendientes,
-        "espera": espera,
-        "reasignaciones": reasignaciones,
-        "cupos_libres": cupos_libres,
-        "cumple_invariante": (len(entregados) + len(pendientes)) <= turno.cupos_totales,
-    }
-    return render(request, "reservas/personal/tablero.html", context)
+
+def _volver(request, por_defecto):
+    """Redirige a la página anterior solo si es de este mismo sitio (evita open redirect)."""
+    destino = request.META.get("HTTP_REFERER")
+    if destino and url_has_allowed_host_and_scheme(
+        destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(destino)
+    return redirect(por_defecto)
 
 
 @grupo_requerido("Personal")
@@ -204,4 +193,4 @@ def retirar(request, reserva_id):
         messages.error(request, exc.mensaje)
     else:
         messages.success(request, "Retiro registrado.")
-    return redirect(request.META.get("HTTP_REFERER") or "personal_home")
+    return _volver(request, "personal_home")
