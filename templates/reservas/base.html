@@ -4,101 +4,127 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MesaLibreUD{% endblock %}</title>
+  {% include "reservas/_ui_head.html" %}
   <style>
-    :root {
-      --azul: #1f3864;
-      --azul-claro: #eaf0fa;
-      --gris-fondo: #f7f9fc;
-      --borde: #bfbfbf;
-      --ok: #1e7d32;
-      --warn: #b26a00;
-      --error: #b00020;
-    }
     * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      margin: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      color: #1a1a1a;
-      background: var(--gris-fondo);
-      line-height: 1.5;
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      font-family: var(--f-texto); font-size: 16px; line-height: 1.5;
+      color: var(--tinta); background: var(--fondo);
     }
-    header {
-      background: var(--azul);
-      color: #fff;
-      padding: 0.75rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
+    h1, h2, h3 { font-family: var(--f-titulo); line-height: 1.15; color: var(--tinta); }
+    a { color: var(--tinta); }
+    :focus-visible { outline: 3px solid var(--canola); outline-offset: 2px; }
+
+    /* ---------- Header ---------- */
+    .topbar {
+      background: var(--tinta); color: var(--blanco);
+      border-bottom: 4px solid var(--canola);
     }
-    header a { color: #fff; text-decoration: none; }
-    header .marca { font-weight: bold; font-size: 1.1rem; }
-    nav a { margin-left: 1rem; }
-    main { max-width: 960px; margin: 1.5rem auto; padding: 0 1.25rem; }
-    footer { max-width: 960px; margin: 2rem auto 1rem; padding: 0 1.25rem; color: #666; font-size: 0.85rem; }
-    h1 { color: var(--azul); }
-    h2 { color: var(--azul); margin-top: 1.5rem; }
-    .mensajes { list-style: none; padding: 0; }
-    .mensajes li { padding: 0.6rem 0.9rem; border-radius: 4px; margin-bottom: 0.5rem; }
-    .mensajes .success { background: #e6f4ea; color: var(--ok); border: 1px solid #b7dfc0; }
-    .mensajes .error { background: #fdecea; color: var(--error); border: 1px solid #f5c6cb; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { border: 1px solid var(--borde); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
-    th { background: var(--azul-claro); color: var(--azul); }
-    tr:nth-child(even) td { background: var(--gris-fondo); }
-    .badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: bold; }
-    .badge.confirmada, .badge.entregada { background: #e6f4ea; color: var(--ok); }
-    .badge.en_espera { background: #fff4e5; color: var(--warn); }
-    .badge.cancelada, .badge.expirada { background: #fdecea; color: var(--error); }
-    button, .boton {
-      display: inline-block;
-      background: var(--azul);
-      color: #fff;
-      border: none;
-      padding: 0.4rem 0.8rem;
-      border-radius: 4px;
-      cursor: pointer;
-      text-decoration: none;
-      font-size: 0.9rem;
+    .topbar-in {
+      max-width: 1200px; margin: 0 auto; padding: .8rem 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
     }
-    button:hover, .boton:hover { filter: brightness(1.1); }
-    button.segundo, .boton.segundo { background: #e0e0e0; color: #1a1a1a; }
-    button.peligro, .boton.peligro { background: var(--error); }
-    form.inline { display: inline; }
-    .fila { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    .ok-texto { color: var(--ok); font-weight: bold; }
-    .error-texto { color: var(--error); font-weight: bold; }
+    .marca, .marca:visited {
+      display: inline-flex; align-items: center; gap: .7rem;
+      color: var(--blanco); text-decoration: none;
+      font: 700 1.35rem/1 var(--f-titulo); letter-spacing: -.01em;
+    }
+    .marca i { color: var(--canola); font-size: 36px; }
+    .marca small { display: block; font: 500 .72rem/1.2 var(--f-texto); color: #cfcab8; letter-spacing: .04em; text-transform: uppercase; margin-top: .2rem; }
+    .nav { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+    .nav a, .nav a:visited {
+      display: inline-flex; align-items: center; gap: .45rem; min-height: 38px;
+      padding: .4rem .7rem; border: 2px solid transparent; border-radius: var(--radio-sm);
+      color: var(--blanco); text-decoration: none; font-weight: 600; font-size: .92rem;
+      transition: border-color var(--t) ease, transform var(--t) ease;
+    }
+    .nav a:hover { border-color: var(--canola); transform: translateY(-1px); }
+    .nav .usuario { display: inline-flex; align-items: center; gap: .45rem; padding: 0 .6rem; color: #e9e5d6; font-size: .9rem; }
+    .nav .usuario i { color: var(--canola); }
+    .nav form { margin: 0 0 0 .3rem; }
+    .nav .btn { box-shadow: none; }
+
+    /* ---------- Layout ---------- */
+    main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 1.75rem 16px 2.5rem; }
+    footer.pie {
+      border-top: 2px solid var(--tinta); background: var(--crema);
+      font-size: .85rem; color: var(--gris);
+    }
+    footer.pie div { max-width: 1200px; margin: 0 auto; padding: 1rem 16px; display: flex; gap: .5rem; align-items: center; }
+
+    .page-title { display: flex; align-items: center; gap: .7rem; margin: 0 0 1.25rem; font-size: clamp(1.6rem, 3vw, 2.1rem); }
+    .page-title > i {
+      width: 48px; height: 48px; display: inline-grid; place-items: center; flex: none;
+      background: var(--canola); border: 2px solid var(--tinta); border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--tinta); font-size: 1.2rem;
+    }
+    .section-title { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; font-size: 1.3rem; }
+    .section-title i { color: var(--tinta); }
+
+    /* ---------- Mensajes ---------- */
+    .mensajes { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: .6rem; }
+    .mensajes li {
+      display: flex; align-items: center; gap: .7rem;
+      padding: .75rem 1rem; border: 2px solid var(--tinta); border-radius: 12px;
+      background: var(--blanco); box-shadow: 4px 4px 0 var(--tinta); font-weight: 500;
+      animation: pop .2s ease-out;
+    }
+    .mensajes li i { font-size: 1.1rem; }
+    .mensajes .success { background: var(--verde-claro); }
+    .mensajes .error { background: var(--rojo-claro); }
+    .mensajes .warning, .mensajes .info { background: var(--canola-claro); }
+
+    @media (max-width: 640px) {
+      .marca small { display: none; }
+      .nav .usuario { display: none; }
+    }
   </style>
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <header>
-    <span class="marca"><a href="{% url 'home' %}">MesaLibreUD</a></span>
-    <nav>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="marca" href="{% url 'home' %}">
+        <i class="fa-solid fa-bowl-food" aria-hidden="true"></i>
+        <span>MesaLibreUD<small>Comedor universitario</small></span>
+      </a>
       {% if user.is_authenticated %}
-        <span>👤 {{ user.get_username }}</span>
-        {% if user.groups.all.0.name == "Estudiante" %}<a href="{% url 'estudiante_home' %}">Mis reservas</a>{% endif %}
-        {% if user.groups.all.0.name == "Personal" %}<a href="{% url 'personal_home' %}">Turnos</a>{% endif %}
-        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
-        <form class="inline" method="post" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button type="submit" class="segundo">Salir</button>
-        </form>
+        <nav class="nav" aria-label="Principal">
+          <span class="usuario"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>{{ user.get_username }}</span>
+          {% if user.groups.all.0.name == "Estudiante" %}<a href="{% url 'estudiante_home' %}"><i class="fa-solid fa-utensils" aria-hidden="true"></i>Mis reservas</a>{% endif %}
+          {% if user.groups.all.0.name == "Personal" %}<a href="{% url 'personal_home' %}"><i class="fa-solid fa-kitchen-set" aria-hidden="true"></i>Turnos</a>{% endif %}
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>Admin</a>{% endif %}
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Salir</button>
+          </form>
+        </nav>
       {% endif %}
-    </nav>
+    </div>
   </header>
 
   <main>
     {% if messages %}
-      <ul class="mensajes">
+      <ul class="mensajes" role="status">
         {% for message in messages %}
-          <li class="{{ message.tags }}">{{ message }}</li>
+          <li class="{{ message.tags }}">
+            {% if message.tags == "success" %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            {% elif message.tags == "error" %}<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            {% else %}<i class="fa-solid fa-circle-info" aria-hidden="true"></i>{% endif %}
+            <span>{{ message }}</span>
+          </li>
         {% endfor %}
       </ul>
     {% endif %}
     {% block content %}{% endblock %}
   </main>
 
-  <footer>MesaLibreUD · Reservas de almuerzos · Grupo 5 · Informática I</footer>
+  <footer class="pie">
+    <div><i class="fa-solid fa-bowl-food" aria-hidden="true"></i>MesaLibreUD · Reservas de almuerzos · Grupo 5 · Informática I</div>
+  </footer>
+
+  {% include "reservas/_ui_dialogs.html" %}
 </body>
 </html>

@@ -1,0 +1,109 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | MesaLibreUD{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+{% include "reservas/_ui_head.html" %}
+<style>
+  /* Tema MesaLibreUD sobre las variables del admin (siempre claro). */
+  :root, html[data-theme="light"], html[data-theme="dark"], html[data-theme="auto"] {
+    --primary: #1d1b13;
+    --secondary: #1d1b13;
+    --accent: #FFCA00;
+    --primary-fg: #ffffff;
+    --body-fg: #1d1b13;
+    --body-bg: #f4f2e9;
+    --body-quiet-color: #6b675c;
+    --body-medium-color: #45423a;
+    --body-loud-color: #1d1b13;
+    --header-color: #e9e5d6;
+    --header-branding-color: #ffffff;
+    --header-bg: #1d1b13;
+    --header-link-color: #ffffff;
+    --breadcrumbs-fg: #1d1b13;
+    --breadcrumbs-link-fg: #1d1b13;
+    --breadcrumbs-bg: #FFCA00;
+    --link-fg: #1d1b13;
+    --link-hover-color: #6b5400;
+    --link-selected-fg: #1d1b13;
+    --hairline-color: #e8e4d6;
+    --border-color: #1d1b13;
+    --error-fg: #8f1f23;
+    --message-success-bg: #dcf2e3;
+    --message-warning-bg: #fff3c2;
+    --message-error-bg: #fde4e4;
+    --darkened-bg: #fffdf2;
+    --selected-bg: #fff3c2;
+    --selected-row: #fff3c2;
+    --button-fg: #1d1b13;
+    --button-bg: #FFCA00;
+    --button-hover-bg: #ffd633;
+    --default-button-bg: #1d1b13;
+    --default-button-hover-bg: #34312a;
+    --close-button-bg: #6b675c;
+    --close-button-hover-bg: #45423a;
+    --delete-button-bg: #F47174;
+    --delete-button-hover-bg: #f58a8c;
+    --object-tools-fg: #1d1b13;
+    --object-tools-bg: #FFCA00;
+    --object-tools-hover-bg: #ffd633;
+    --font-family-primary: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: light;
+  }
+  body { background: var(--body-bg); }
+  .theme-toggle { display: none !important; }
+
+  #header { border-bottom: 4px solid var(--canola); padding: 12px 24px; }
+  #site-name a { display: inline-flex; align-items: center; gap: .6rem; font: 700 1.3rem/1 var(--f-titulo); color: #fff; }
+  #site-name a i { color: var(--canola); font-size: 30px; }
+  div.breadcrumbs { border-bottom: 2px solid var(--tinta); font-weight: 600; }
+  div.breadcrumbs a { color: var(--tinta); text-decoration: underline; }
+  h1, h2 { font-family: var(--f-titulo); }
+  #content h1 { font-weight: 700; color: var(--tinta); }
+
+  .module, #changelist .changelist-form-container, .inline-group, fieldset.module {
+    border: 2px solid var(--tinta) !important; border-radius: var(--radio); box-shadow: var(--sombra); background: #fff; overflow: hidden;
+  }
+  .module h2, .module caption, .inline-group h2 {
+    background: var(--canola); color: var(--tinta); font-family: var(--f-titulo); font-weight: 700;
+    border-bottom: 2px solid var(--tinta);
+  }
+  .module caption a, .module h2 a { color: var(--tinta); }
+  #changelist-filter { border: 2px solid var(--tinta); border-radius: var(--radio); box-shadow: var(--sombra); }
+  #changelist-filter h2 { background: var(--tinta); color: #fff; }
+
+  .button, input[type=submit], input[type=button], .submit-row input, a.button,
+  .object-tools a:link, .object-tools a:visited {
+    border: 2px solid var(--tinta) !important; border-radius: var(--radio-sm) !important;
+    box-shadow: 3px 3px 0 var(--tinta); font-weight: 600;
+    transition: transform var(--t) ease, box-shadow var(--t) ease;
+  }
+  .button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover, .object-tools a:hover {
+    transform: translateY(-1px); box-shadow: 4px 4px 0 var(--tinta);
+  }
+  input[type=submit].default, .submit-row input.default { color: #fff; }
+  .submit-row a.deletelink { border: 2px solid var(--tinta); border-radius: var(--radio-sm); background: var(--rojo); color: var(--tinta); }
+  .submit-row { border: 2px solid var(--tinta); border-radius: var(--radio); background: var(--crema); }
+
+  input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+  input[type=tel], input[type=date], input[type=time], input[type=search], textarea, select, .vTextField {
+    border: 2px solid var(--tinta) !important; border-radius: var(--radio-sm) !important; padding: 6px 9px;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; box-shadow: 3px 3px 0 var(--canola); }
+
+  ul.messagelist li { border: 2px solid var(--tinta); border-radius: 12px; margin: 0 0 8px; box-shadow: 4px 4px 0 var(--tinta); color: var(--tinta); background-image: none; padding-left: 16px; }
+  #result_list thead th { text-transform: uppercase; font-size: 11px; letter-spacing: .08em; }
+  .object-tools a.addlink, .object-tools a.historylink { background-image: none; padding-right: 12px; }
+  a.addlink, a.changelink, a.deletelink, a.viewlink, a.inlineviewlink { background-image: none; padding-left: 0; }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i>MesaLibreUD · Admin</a></div>
+{% endblock %}
+
+{% block footer %}
+{{ block.super }}
+{% include "reservas/_ui_dialogs.html" %}
+{% endblock %}

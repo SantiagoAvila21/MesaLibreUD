@@ -1,0 +1,86 @@
+<dialog class="dlg dlg-danger" id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <header class="dlg-head">
+      <h2 id="confirm-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span data-confirm-title>Confirmar acción</span></h2>
+    </header>
+    <div class="dlg-body">
+      <p data-confirm-text style="margin:0">¿Seguro que quieres continuar?</p>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn btn-outline" value="cancel" autofocus><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</button>
+      <button class="btn btn-danger" value="ok"><i class="fa-solid fa-trash" aria-hidden="true"></i><span data-confirm-ok>Confirmar</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dlg" id="modal-dialog" aria-label="Detalle">
+  <div data-modal-body></div>
+</dialog>
+
+<script>
+(function () {
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  /* Confirmación para acciones destructivas: <form data-confirm="..."> */
+  var confirmDlg = document.getElementById('confirm-dialog');
+  var pendiente = null;
+  if (confirmDlg && typeof confirmDlg.showModal === 'function') {
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!form.matches || !form.matches('form[data-confirm]') || form.dataset.confirmado) return;
+      e.preventDefault();
+      pendiente = form;
+      confirmDlg.querySelector('[data-confirm-title]').textContent = form.dataset.confirmTitle || 'Confirmar acción';
+      confirmDlg.querySelector('[data-confirm-text]').textContent = form.dataset.confirm;
+      confirmDlg.querySelector('[data-confirm-ok]').textContent = form.dataset.confirmOk || 'Confirmar';
+      confirmDlg.returnValue = '';
+      confirmDlg.showModal();
+    });
+    confirmDlg.addEventListener('close', function () {
+      if (confirmDlg.returnValue === 'ok' && pendiente) {
+        pendiente.dataset.confirmado = '1';
+        pendiente.submit();
+      }
+      pendiente = null;
+    });
+  }
+
+  /* Detalle en modal: <a data-modal href="..."> carga [data-modal-content] de la página destino */
+  var modal = document.getElementById('modal-dialog');
+  if (!modal || typeof modal.showModal !== 'function' || !window.fetch) return;
+  var cuerpo = modal.querySelector('[data-modal-body]');
+  var esqueleto =
+    '<div class="dlg-head"><span class="skel short" style="margin:0;height:22px"></span></div>' +
+    '<div class="dlg-body"><span class="skel lg"></span><span class="skel"></span><span class="skel short"></span>' +
+    '<span class="skel"></span><span class="skel"></span></div>';
+
+  function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-modal]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    cuerpo.innerHTML = esqueleto;
+    modal.showModal();
+    Promise.all([fetch(a.href, { credentials: 'same-origin' }), espera(reduce ? 0 : 450)])
+      .then(function (res) {
+        if (!res[0].ok) throw new Error('http');
+        return res[0].text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var contenido = doc.querySelector('[data-modal-content]');
+        if (!contenido) throw new Error('sin contenido');
+        cuerpo.replaceChildren(document.importNode(contenido, true));
+      })
+      .catch(function () { window.location.href = a.href; });
+  });
+
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) { modal.close(); return; }
+    var cerrar = e.target.closest && e.target.closest('[data-close]');
+    if (cerrar) { e.preventDefault(); modal.close(); }
+  });
+})();
+</script>

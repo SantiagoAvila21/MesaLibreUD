@@ -1,51 +1,99 @@
 {% extends "reservas/base.html" %}
 {% block title %}Detalle de reserva · MesaLibreUD{% endblock %}
 
+{% block extra_head %}
+<style>
+  .modal-page { display: grid; place-items: start center; padding-top: .5rem; }
+  .modal-page .modal-card {
+    width: min(560px, 100%); border: 2px solid var(--tinta); border-radius: var(--radio);
+    background: var(--blanco); box-shadow: 8px 8px 0 var(--tinta); overflow: hidden;
+    animation: pop .18s ease-out;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Detalle de la solicitud</h1>
+<div class="modal-page">
+  <article class="modal-card" data-modal-content aria-labelledby="det-title">
+    <style>
+      .det-estado { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+      .det-puesto {
+        display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .8rem;
+        border: 2px solid var(--tinta); border-radius: 8px; background: var(--canola);
+        font: 700 15px/1.2 var(--f-titulo);
+      }
+      .det-line { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; margin: 0 0 .35rem; }
+      .det-line i { width: 18px; text-align: center; }
+      .det-line .sep { color: var(--gris-borde); }
+      .det-sub { margin: 1.4rem 0 .8rem; display: flex; align-items: center; gap: .5rem; font: 700 1rem var(--f-titulo); }
+      .timeline { list-style: none; margin: 0; padding: 0; }
+      .timeline li { display: grid; grid-template-columns: 18px 1fr; gap: .75rem; padding-bottom: .9rem; }
+      .timeline li:last-child { padding-bottom: 0; }
+      .timeline .dot { color: var(--tinta); font-size: .7rem; padding-top: .35rem; text-align: center; }
+      .timeline li:last-child .dot { color: var(--canola); -webkit-text-stroke: 2px var(--tinta); }
+      .timeline .t-title { margin: 0; font-weight: 600; }
+      .timeline .t-sub { margin: 0; font-size: .85rem; color: var(--gris); }
+      .det-actions { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; margin-top: 1.4rem; padding-top: 1rem; border-top: 2px dashed var(--gris-claro); }
+      .det-actions form { margin: 0; }
+    </style>
 
-<table>
-  <tr><th>Turno</th><td>{{ reserva.turno.fecha }} {{ reserva.turno.hora }}</td></tr>
-  <tr><th>Estado</th><td><span class="badge {{ reserva.estado|lower }}">{{ reserva.get_estado_display }}</span></td></tr>
-  <tr><th>Solicitada</th><td>{{ reserva.solicitada_en }}</td></tr>
-  <tr><th>Confirmada</th><td>{{ reserva.confirmada_en|default:"—" }}</td></tr>
-  {% if posicion %}
-    <tr><th>Posición en espera</th><td>{{ posicion }}</td></tr>
-  {% endif %}
-</table>
+    <header class="dlg-head">
+      <h1 id="det-title"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Detalle de la solicitud</h1>
+      <a class="btn btn-dark btn-sm" href="{% url 'estudiante_home' %}" data-close>
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>Cerrar
+      </a>
+    </header>
 
-{% if reserva.estado == "CONFIRMADA" or reserva.estado == "EN_ESPERA" %}
-  <p>
-    <form class="inline" method="post" action="{% url 'estudiante_cancelar' reserva.id %}">
-      {% csrf_token %}
-      <button type="submit" class="peligro">Cancelar esta reserva</button>
-    </form>
-  </p>
-{% endif %}
+    <div class="dlg-body">
+      <div class="det-estado">
+        {% include "reservas/_estado.html" with estado=reserva.estado label=reserva.get_estado_display grande=True %}
+        {% if posicion %}
+          <span class="det-puesto"><i class="fa-solid fa-list-ol" aria-hidden="true"></i>Puesto {{ posicion }}</span>
+        {% endif %}
+      </div>
 
-<h2>Historial de eventos</h2>
-{% if eventos %}
-  <table>
-    <thead>
-      <tr><th>Evento</th><th>Fecha</th><th>Relacionada</th></tr>
-    </thead>
-    <tbody>
-      {% for evento in eventos %}
-        <tr>
-          <td>{{ evento.get_tipo_display }}</td>
-          <td>{{ evento.ocurrido_en }}</td>
-          <td>
-            {% if evento.reserva_relacionada %}
-              reserva de {{ evento.reserva_relacionada.estudiante.nombre }}
-            {% else %}—{% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Sin eventos registrados.</p>
-{% endif %}
+      <p class="det-line">
+        <i class="fa-solid fa-clock" aria-hidden="true"></i>
+        <span>Turno <strong>{{ reserva.turno.fecha|date:"l j \d\e F" }} · {{ reserva.turno.hora|time:"H:i" }}</strong></span>
+      </p>
+      <p class="det-line">
+        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+        <span>Solicitada {{ reserva.solicitada_en|date:"j M, H:i" }}</span>
+        <span class="sep" aria-hidden="true">/</span>
+        <span>Confirmada {% if reserva.confirmada_en %}{{ reserva.confirmada_en|date:"j M, H:i" }}{% else %}—{% endif %}</span>
+      </p>
 
-<p><a class="boton segundo" href="{% url 'estudiante_home' %}">← Volver</a></p>
+      <h2 class="det-sub"><i class="fa-solid fa-timeline" aria-hidden="true"></i>Historial de eventos</h2>
+      {% if eventos %}
+        <ol class="timeline">
+          {% for evento in eventos %}
+            <li>
+              <i class="fa-solid fa-circle dot" aria-hidden="true"></i>
+              <div>
+                <p class="t-title">{{ evento.get_tipo_display }}</p>
+                <p class="t-sub">
+                  {{ evento.ocurrido_en|date:"j M Y, H:i" }}
+                  {% if evento.reserva_relacionada %} · cupo de {{ evento.reserva_relacionada.estudiante.nombre }}{% endif %}
+                </p>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="vacio"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>Sin eventos registrados.</p>
+      {% endif %}
+
+      {% if reserva.estado == "CONFIRMADA" or reserva.estado == "EN_ESPERA" %}
+        <div class="det-actions">
+          <form method="post" action="{% url 'estudiante_cancelar' reserva.id %}"
+                data-confirm="Vas a cancelar tu reserva del {{ reserva.turno.fecha|date:'D j M' }} a las {{ reserva.turno.hora|time:'H:i' }}. Si tenías cupo, pasará a la siguiente persona en espera."
+                data-confirm-title="Cancelar reserva" data-confirm-ok="Sí, cancelar">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i>Cancelar reserva</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </article>
+</div>
 {% endblock %}

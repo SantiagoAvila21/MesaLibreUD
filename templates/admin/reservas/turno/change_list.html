@@ -1,0 +1,115 @@
+{% extends "admin/change_list.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .ml-admin { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 1.75rem; align-items: start; margin-bottom: 2rem; font-family: var(--f-texto); color: var(--tinta); }
+  .ml-admin .card { padding: 1.25rem; }
+  .ml-admin .card-title { font-size: 1.15rem; }
+  .ml-admin .field input, .ml-admin .field select { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 1rem; }
+  .ml-admin .field label { font-size: .88rem; }
+  .ml-admin .help { margin: -.5rem 0 1rem; font-size: .8rem; color: var(--gris); }
+  .ml-admin .btn { box-sizing: border-box; }
+  .ml-turnos { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+  .ml-turnos li { list-style: none; margin: 0; }
+  .ml-turnos li.ml-fila { flex-wrap: wrap; padding: .75rem .85rem; }
+  .ml-fila .ico {
+    flex: none; width: 42px; height: 42px; display: grid; place-items: center;
+    border: 2px solid var(--tinta); border-radius: var(--radio-sm); background: var(--tinta); color: var(--canola);
+  }
+  .ml-fila:nth-child(even) .ico { background: var(--canola); color: var(--tinta); }
+  .ml-fila .row-title { font: 700 1rem/1.3 var(--f-titulo); }
+  .ml-fila .row-title a { color: var(--tinta); }
+  .ml-mini { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .35rem; }
+  .ml-mini span {
+    display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .45rem;
+    border: 2px solid var(--tinta); border-radius: 8px; background: var(--blanco); font-size: .76rem; font-weight: 600;
+  }
+  .ml-fila form { margin: 0; }
+  .ml-avanzada { margin-top: 1rem; }
+  .ml-avanzada > summary {
+    display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; margin-bottom: 1rem;
+    padding: .5rem .9rem; border: 2px solid var(--tinta); border-radius: var(--radio-sm); font-weight: 600; background: var(--blanco);
+  }
+  .ml-avanzada > summary::-webkit-details-marker { display: none; }
+  @media (max-width: 900px) { .ml-admin { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ml-admin">
+  <section class="card" aria-labelledby="nuevo-turno-title">
+    <h2 class="card-title" id="nuevo-turno-title"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>Nuevo turno</h2>
+    <form method="post" action="{% url 'admin:reservas_turno_add' %}">
+      {% csrf_token %}
+      <div class="field">
+        <label for="nt-fecha"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>Fecha</label>
+        <input type="date" id="nt-fecha" name="fecha" required>
+      </div>
+      <div class="field">
+        <label for="nt-hora"><i class="fa-solid fa-clock" aria-hidden="true"></i>Hora</label>
+        <input type="time" id="nt-hora" name="hora" required step="60">
+      </div>
+      <div class="field">
+        <label for="nt-cupos"><i class="fa-solid fa-utensils" aria-hidden="true"></i>Número de almuerzos</label>
+        <input type="number" id="nt-cupos" name="cupos_totales" min="1" required inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="nt-estado"><i class="fa-solid fa-door-open" aria-hidden="true"></i>Estado</label>
+        <select id="nt-estado" name="estado">
+          <option value="ABIERTO" selected>Abierto</option>
+          <option value="CERRADO">Cerrado</option>
+        </select>
+      </div>
+      <p class="help">Hora de Bogotá. Fecha + hora no se pueden repetir.</p>
+      <button type="submit" name="_save" class="btn btn-dark btn-lg btn-block"><i class="fa-solid fa-plus" aria-hidden="true"></i>Crear turno</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="lista-turnos-title">
+    <h2 class="card-title" id="lista-turnos-title"><i class="fa-solid fa-list" aria-hidden="true"></i>Turnos<span class="count">{{ cl.result_count }}</span></h2>
+    {% if cl.result_list %}
+      <ul class="ml-turnos" data-skeleton>
+        {% for turno in cl.result_list %}
+          <li class="row ml-fila">
+            <span class="ico" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>
+            <div class="row-main">
+              <p class="row-title"><a href="{% url 'admin:reservas_turno_change' turno.pk %}">{{ turno.fecha|date:"D j M Y" }} · {{ turno.hora|time:"H:i" }} · {{ turno.cupos_totales }} cupos</a></p>
+              <div class="ml-mini">
+                {% include "reservas/_estado.html" with estado=turno.estado label=turno.get_estado_display %}
+                <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ turno.entregados }} entregados</span>
+                <span><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>{{ turno.pendientes_retiro }} pendientes</span>
+                <span><i class="fa-solid fa-chair" aria-hidden="true"></i>{{ turno.cupos_libres }} libres</span>
+                <span><i class="fa-solid fa-users" aria-hidden="true"></i>{{ turno.en_espera.count }} en espera</span>
+              </div>
+            </div>
+            <div class="row-end">
+              <form method="post" action="{% url 'admin:reservas_turno_change' turno.pk %}"
+                    {% if turno.estado == "ABIERTO" %}data-confirm="El turno del {{ turno.fecha|date:'D j M' }} a las {{ turno.hora|time:'H:i' }} dejará de recibir solicitudes." data-confirm-title="Cerrar turno" data-confirm-ok="Sí, cerrar"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="fecha" value="{{ turno.fecha|date:'Y-m-d' }}">
+                <input type="hidden" name="hora" value="{{ turno.hora|time:'H:i:s' }}">
+                <input type="hidden" name="cupos_totales" value="{{ turno.cupos_totales }}">
+                {% if turno.estado == "ABIERTO" %}
+                  <input type="hidden" name="estado" value="CERRADO">
+                  <button type="submit" name="_save" class="btn btn-outline btn-sm"><i class="fa-solid fa-lock" aria-hidden="true"></i>Cerrar</button>
+                {% else %}
+                  <input type="hidden" name="estado" value="ABIERTO">
+                  <button type="submit" name="_save" class="btn btn-outline btn-sm"><i class="fa-solid fa-lock-open" aria-hidden="true"></i>Abrir</button>
+                {% endif %}
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio"><i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>No hay turnos creados.</p>
+    {% endif %}
+  </section>
+</div>
+
+<details class="ml-avanzada">
+  <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i>Vista avanzada (filtros, búsqueda y acciones)</summary>
+  {{ block.super }}
+</details>
+{% endblock %}

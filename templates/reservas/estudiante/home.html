@@ -1,84 +1,172 @@
 {% extends "reservas/base.html" %}
 {% block title %}Mis reservas · MesaLibreUD{% endblock %}
 
-{% block content %}
-<h1>Bienvenido, {{ estudiante.nombre }}</h1>
+{% block extra_head %}
+<style>
+  .hero {
+    position: relative; margin-bottom: 2rem; padding: 1.6rem 1.5rem 1.6rem 1.9rem;
+    background: var(--tinta); color: var(--blanco);
+    border: 2px solid var(--tinta); border-left: 10px solid var(--canola); border-radius: var(--radio);
+    box-shadow: 5px 5px 0 var(--canola);
+  }
+  .hero h1 { margin: 0; color: var(--blanco); font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.02em; }
+  .hero .hl {
+    display: inline-block; margin-left: .3rem; padding: .05em .4em;
+    background: var(--canola); color: var(--tinta); border-radius: 8px;
+    transform: rotate(-1deg);
+  }
+  .hero p { margin: .6rem 0 0; color: #d9d4c2; }
 
-<h2>Turnos abiertos</h2>
-{% if turnos_abiertos %}
-  <table>
-    <thead>
-      <tr>
-        <th>Fecha</th>
-        <th>Hora</th>
-        <th>Cupos totales</th>
-        <th>Cupos libres</th>
-        <th>Mi solicitud</th>
-        <th>Acción</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for turno in turnos_abiertos %}
-        <tr>
-          <td>{{ turno.fecha }}</td>
-          <td>{{ turno.hora }}</td>
-          <td>{{ turno.cupos_totales }}</td>
-          <td>{{ turno.cupos_libres }}</td>
-          <td>
-            {% if turno.mi_reserva %}
-              <span class="badge {{ turno.mi_reserva.estado|lower }}">{{ turno.mi_reserva.get_estado_display }}</span>
-              {% if turno.mi_posicion %} (posición {{ turno.mi_posicion }}){% endif %}
-            {% else %}
-              Sin solicitud
+  .est-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.75rem; align-items: start; }
+  .turnos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+
+  .turno-card { padding: 1.1rem; display: flex; flex-direction: column; gap: .9rem; transition: transform var(--t) ease; }
+  .turno-card:hover { transform: translateY(-1px); }
+  .turno-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; flex-wrap: wrap; }
+  .turno-fecha { display: flex; align-items: center; gap: .5rem; margin: 0; font: 700 19px/1.2 var(--f-titulo); }
+  .turno-fecha i { font-size: 1rem; }
+  .turno-fecha small { display: block; font: 500 .85rem var(--f-texto); color: var(--gris); }
+  .puesto {
+    display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; margin: -.3rem 0 0;
+    padding: .2rem .5rem; border: 2px solid var(--tinta); border-radius: 8px; background: var(--canola);
+    font: 700 .8rem var(--f-texto); text-transform: uppercase; letter-spacing: .04em;
+  }
+  .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 0; }
+  .mini-stats div { padding: .45rem .55rem; border: 2px solid var(--tinta); border-radius: var(--radio-sm); background: var(--crema); }
+  .mini-stats dt { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); }
+  .mini-stats dd { margin: 0; font: 700 1.35rem/1.1 var(--f-titulo); }
+  .acciones { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; }
+  .acciones form { margin: 0; }
+
+  .side { display: grid; gap: 1.5rem; position: sticky; top: 1rem; }
+  .estado-list:has(li) + .solo-vacio { display: none; }
+  .hist-row { text-decoration: none; color: inherit; }
+  .hist-row .avatar { font-size: .95rem; line-height: 1; text-align: center; }
+  .hist-row .avatar small { display: block; font: 600 .58rem/1 var(--f-texto); text-transform: uppercase; }
+
+  @media (max-width: 1080px) { .turnos-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) {
+    .est-layout { grid-template-columns: 1fr; }
+    .side { position: static; }
+  }
+  @media (max-width: 420px) { .acciones .btn { flex: 1; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Hola, {{ estudiante.nombre }} <span class="hl">reserva hoy</span></h1>
+  <p>Pide tu cupo, revisa tu lugar en la fila y cancela si ya no vas a ir.</p>
+</section>
+
+<div class="est-layout">
+  <section aria-labelledby="turnos-title">
+    <h2 class="section-title" id="turnos-title"><i class="fa-solid fa-clock" aria-hidden="true"></i>Turnos disponibles</h2>
+    {% if turnos_abiertos %}
+      <div class="turnos-grid" data-skeleton>
+        {% for turno in turnos_abiertos %}
+          <article class="card turno-card">
+            <header class="turno-head">
+              <p class="turno-fecha">
+                <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                <span>{{ turno.fecha|date:"D j M" }} · {{ turno.hora|time:"H:i" }}<small>{{ turno.fecha|date:"l" }}</small></span>
+              </p>
+              {% if turno.mi_reserva %}
+                {% include "reservas/_estado.html" with estado=turno.mi_reserva.estado label=turno.mi_reserva.get_estado_display %}
+              {% else %}
+                <span class="estado sin"><i class="fa-regular fa-circle" aria-hidden="true"></i>Sin solicitud</span>
+              {% endif %}
+            </header>
+
+            {% if turno.mi_posicion %}
+              <span class="puesto"><i class="fa-solid fa-list-ol" aria-hidden="true"></i>Puesto {{ turno.mi_posicion }}</span>
             {% endif %}
-          </td>
-          <td>
-            {% if turno.mi_reserva %}
-              <a class="boton" href="{% url 'estudiante_detalle' turno.mi_reserva.id %}">Ver detalle</a>
-              {% if turno.mi_reserva.estado == "CONFIRMADA" or turno.mi_reserva.estado == "EN_ESPERA" %}
-                <form class="inline" method="post" action="{% url 'estudiante_cancelar' turno.mi_reserva.id %}">
+
+            <dl class="mini-stats">
+              <div><dt>Totales</dt><dd>{{ turno.cupos_totales }}</dd></div>
+              <div><dt>Libres</dt><dd>{{ turno.cupos_libres }}</dd></div>
+              <div><dt>Espera</dt><dd>{{ turno.en_espera.count }}</dd></div>
+            </dl>
+
+            <div>
+              <div class="meter{% if turno.cupos_libres <= 0 %} is-full{% endif %}" role="meter"
+                   aria-label="Ocupación del turno" aria-valuemin="0" aria-valuemax="{{ turno.cupos_totales }}" aria-valuenow="{{ turno.ocupados }}">
+                <span style="width: {% widthratio turno.ocupados turno.cupos_totales 100 %}%"></span>
+              </div>
+              <p class="meter-label">
+                <span>{{ turno.ocupados }} de {{ turno.cupos_totales }} ocupados</span>
+                <span>{% if turno.cupos_libres <= 0 %}Lleno{% else %}{% widthratio turno.ocupados turno.cupos_totales 100 %}%{% endif %}</span>
+              </p>
+            </div>
+
+            <div class="acciones">
+              {% if turno.mi_reserva %}
+                <a class="btn btn-outline" href="{% url 'estudiante_detalle' turno.mi_reserva.id %}" data-modal>
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>Ver detalle
+                </a>
+                {% if turno.mi_reserva.estado == "CONFIRMADA" or turno.mi_reserva.estado == "EN_ESPERA" %}
+                  <form method="post" action="{% url 'estudiante_cancelar' turno.mi_reserva.id %}"
+                        data-confirm="Vas a cancelar tu reserva del {{ turno.fecha|date:'D j M' }} a las {{ turno.hora|time:'H:i' }}. Si tenías cupo, pasará a la siguiente persona en espera."
+                        data-confirm-title="Cancelar reserva" data-confirm-ok="Sí, cancelar">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i>Cancelar</button>
+                  </form>
+                {% endif %}
+              {% else %}
+                <form method="post" action="{% url 'estudiante_solicitar' turno.id %}">
                   {% csrf_token %}
-                  <button type="submit" class="peligro">Cancelar</button>
+                  <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>Solicitar cupo</button>
                 </form>
               {% endif %}
-            {% else %}
-              <form class="inline" method="post" action="{% url 'estudiante_solicitar' turno.id %}">
-                {% csrf_token %}
-                <button type="submit">Solicitar cupo</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>No hay turnos abiertos en este momento.</p>
-{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="vacio"><i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>No hay turnos abiertos en este momento.</p>
+    {% endif %}
+  </section>
 
-<h2>Historial de mis solicitudes</h2>
-{% if historial %}
-  <table>
-    <thead>
-      <tr>
-        <th>Turno</th>
-        <th>Estado</th>
-        <th>Solicitada</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for reserva in historial %}
-        <tr>
-          <td>{{ reserva.turno.fecha }} {{ reserva.turno.hora }}</td>
-          <td><span class="badge {{ reserva.estado|lower }}">{{ reserva.get_estado_display }}</span></td>
-          <td>{{ reserva.solicitada_en }}</td>
-          <td><a class="boton" href="{% url 'estudiante_detalle' reserva.id %}">Detalle</a></td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>No tienes solicitudes todavía.</p>
-{% endif %}
+  <aside class="side">
+    <section class="card card-pad" aria-labelledby="mi-estado-title">
+      <h2 class="card-title" id="mi-estado-title"><i class="fa-solid fa-bolt" aria-hidden="true"></i>Mi estado</h2>
+      <ul class="rows estado-list" data-skeleton>
+        {% for turno in turnos_abiertos %}
+          {% if turno.mi_reserva %}
+            <li class="row">
+              <div class="row-main">
+                <p class="row-title">{{ turno.fecha|date:"D j M" }} · {{ turno.hora|time:"H:i" }}</p>
+                {% if turno.mi_posicion %}<p class="row-sub">Puesto {{ turno.mi_posicion }} en espera</p>{% endif %}
+              </div>
+              {% include "reservas/_estado.html" with estado=turno.mi_reserva.estado label=turno.mi_reserva.get_estado_display %}
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+      <p class="vacio solo-vacio"><i class="fa-regular fa-circle" aria-hidden="true"></i>Sin solicitudes activas.</p>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="historial-title">
+      <h2 class="card-title" id="historial-title"><i class="fa-solid fa-list" aria-hidden="true"></i>Historial{% if historial %}<span class="count">{{ historial|length }}</span>{% endif %}</h2>
+      {% if historial %}
+        <ul class="rows" data-skeleton>
+          {% for reserva in historial %}
+            <li>
+              <a class="row hist-row" href="{% url 'estudiante_detalle' reserva.id %}" data-modal>
+                <span class="avatar{% if forloop.counter|divisibleby:2 %} alt{% endif %}" aria-hidden="true">{{ reserva.turno.fecha|date:"j" }}<small>{{ reserva.turno.fecha|date:"M" }}</small></span>
+                <span class="row-main">
+                  <span class="row-title" style="display:block">{{ reserva.turno.hora|time:"H:i" }} · {{ reserva.turno.fecha|date:"D j M" }}</span>
+                  <span class="row-sub" style="display:block">Solicitada {{ reserva.solicitada_en|date:"j M, H:i" }}</span>
+                </span>
+                {% include "reservas/_estado.html" with estado=reserva.estado label=reserva.get_estado_display %}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vacio"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>No tienes solicitudes todavía.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

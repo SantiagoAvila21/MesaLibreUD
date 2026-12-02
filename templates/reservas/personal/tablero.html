@@ -1,117 +1,194 @@
 {% extends "reservas/base.html" %}
 {% block title %}Tablero · {{ turno }} · MesaLibreUD{% endblock %}
 
+{% block extra_head %}
+<style>
+  .volver { margin-bottom: 1.25rem; }
+  .tab-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; }
+  .tab-head h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; }
+  .tab-head p { margin: .3rem 0 0; color: var(--gris); display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .tab-head-end { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+  .kpi {
+    padding: .9rem 1rem; background: var(--blanco); border: 2px solid var(--tinta); border-radius: var(--radio);
+    transition: transform var(--t) ease;
+  }
+  .kpi:hover { transform: translateY(-1px); }
+  .kpi-label { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
+  .kpi-num { margin: .2rem 0 0; font: 700 30px/1.1 var(--f-titulo); color: var(--tinta); }
+  .kpi.k-entregados { box-shadow: 4px 4px 0 var(--canola); }
+  .kpi.k-pendientes { box-shadow: 4px 4px 0 var(--tinta); }
+  .kpi.k-libres     { box-shadow: 4px 4px 0 var(--rojo); }
+  .kpi.k-espera     { box-shadow: 4px 4px 0 var(--gris-borde); }
+
+  .global { padding: 1rem 1.2rem; margin-bottom: 1.75rem; }
+  .global .meter { height: 22px; }
+  .invariante { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
+  .invariante.ok i { color: var(--verde); }
+  .invariante.mal { color: #8f1f23; }
+
+  .paneles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  .paneles .card { padding: 1.2rem; }
+  .row form { margin: 0; }
+  .check-done { color: var(--verde); font-size: 1.3rem; }
+  .reasig {
+    display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem;
+    background: var(--canola-claro); border: 2px solid var(--tinta); border-radius: 12px;
+  }
+  .reasig > .fa-repeat {
+    flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+    background: var(--blanco); border: 2px solid var(--tinta); border-radius: var(--radio-sm);
+  }
+  .reasig-txt { flex: 1; min-width: 0; }
+  .reasig-txt p { margin: 0; }
+  .reasig-txt .quien { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; font-weight: 600; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .paneles { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Tablero del turno</h1>
-<p><strong>{{ turno.fecha }} {{ turno.hora }}</strong> · {{ turno.cupos_totales }} cupos · {{ turno.get_estado_display }}</p>
+<a class="btn btn-outline volver" href="{% url 'personal_home' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Volver a turnos</a>
 
-<table>
-  <tr>
-    <th>Entregados</th>
-    <th>Pendientes de retiro</th>
-    <th>Cupos libres</th>
-    <th>En espera</th>
-  </tr>
-  <tr>
-    <td>{{ entregados|length }}</td>
-    <td>{{ pendientes|length }}</td>
-    <td>{{ cupos_libres }}</td>
-    <td>{{ espera|length }}</td>
-  </tr>
-</table>
+<header class="card tab-head">
+  <div>
+    <h1>Tablero del turno</h1>
+    <p>
+      <i class="fa-solid fa-clock" aria-hidden="true"></i>
+      <strong>{{ turno.fecha|date:"l j \d\e F" }} · {{ turno.hora|time:"H:i" }}</strong>
+      <span aria-hidden="true">/</span>
+      <span>{{ turno.cupos_totales }} cupos</span>
+    </p>
+  </div>
+  <div class="tab-head-end">
+    {% include "reservas/_estado.html" with estado=turno.estado label=turno.get_estado_display grande=True %}
+  </div>
+</header>
 
-<p>
-  Invariante (entregados + pendientes ≤ cupos):
-  {% if cumple_invariante %}<span class="ok-texto">✓ se cumple</span>
-  {% else %}<span class="error-texto">✗ VIOLADA</span>{% endif %}
-</p>
+<section class="kpis" aria-label="Resumen del turno">
+  <div class="kpi k-entregados">
+    <p class="kpi-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Entregados</p>
+    <p class="kpi-num">{{ entregados|length }}</p>
+  </div>
+  <div class="kpi k-pendientes">
+    <p class="kpi-label"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pendientes</p>
+    <p class="kpi-num">{{ pendientes|length }}</p>
+  </div>
+  <div class="kpi k-libres">
+    <p class="kpi-label"><i class="fa-solid fa-chair" aria-hidden="true"></i>Libres</p>
+    <p class="kpi-num">{{ cupos_libres }}</p>
+  </div>
+  <div class="kpi k-espera">
+    <p class="kpi-label"><i class="fa-solid fa-users" aria-hidden="true"></i>En espera</p>
+    <p class="kpi-num">{{ espera|length }}</p>
+  </div>
+</section>
 
-<h2>Pendientes de retiro</h2>
-{% if pendientes %}
-  <table>
-    <thead>
-      <tr><th>Estudiante</th><th>Código</th><th>Confirmada</th><th></th></tr>
-    </thead>
-    <tbody>
-      {% for reserva in pendientes %}
-        <tr>
-          <td>{{ reserva.estudiante.nombre }}</td>
-          <td>{{ reserva.estudiante.codigo }}</td>
-          <td>{{ reserva.confirmada_en }}</td>
-          <td>
-            <form class="inline" method="post" action="{% url 'personal_retirar' reserva.id %}">
+<section class="card global" aria-label="Ocupación global">
+  <div class="meter{% if cupos_libres <= 0 %} is-full{% endif %}" role="meter" aria-label="Ocupación del turno"
+       aria-valuemin="0" aria-valuemax="{{ turno.cupos_totales }}" aria-valuenow="{{ turno.ocupados }}">
+    <span style="width: {% widthratio turno.ocupados turno.cupos_totales 100 %}%"></span>
+  </div>
+  <p class="meter-label">
+    <span>{{ turno.ocupados }} de {{ turno.cupos_totales }} ocupados</span>
+    {% if cumple_invariante %}
+      <span class="invariante ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Invariante (entregados + pendientes ≤ cupos) se cumple</span>
+    {% else %}
+      <span class="invariante mal"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Invariante (entregados + pendientes ≤ cupos) VIOLADA</span>
+    {% endif %}
+  </p>
+</section>
+
+<div class="paneles">
+  <section class="card" aria-labelledby="p-pend">
+    <h2 class="card-title" id="p-pend"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>Pendientes de retiro<span class="count">{{ pendientes|length }}</span></h2>
+    {% if pendientes %}
+      <ul class="rows" data-skeleton>
+        {% for reserva in pendientes %}
+          <li class="row">
+            <span class="avatar{% if forloop.counter|divisibleby:2 %} alt{% endif %}" aria-hidden="true">{{ reserva.estudiante.nombre|slice:":1"|upper }}</span>
+            <div class="row-main">
+              <p class="row-title">{{ reserva.estudiante.nombre }}</p>
+              <p class="row-sub">{{ reserva.estudiante.codigo }} · confirmada {{ reserva.confirmada_en|date:"H:i" }}</p>
+            </div>
+            <form method="post" action="{% url 'personal_retirar' reserva.id %}">
               {% csrf_token %}
-              <button type="submit">Registrar retiro</button>
+              <button type="submit" class="btn btn-primary btn-lg btn-icon-lg" aria-label="Registrar retiro de {{ reserva.estudiante.nombre }}">
+                <i class="fa-solid fa-check" aria-hidden="true"></i>Retiro
+              </button>
             </form>
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>No hay reservas pendientes de retiro.</p>
-{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>No hay reservas pendientes de retiro.</p>
+    {% endif %}
+  </section>
 
-<h2>Entregados</h2>
-{% if entregados %}
-  <table>
-    <thead>
-      <tr><th>Estudiante</th><th>Código</th><th>Entregada</th></tr>
-    </thead>
-    <tbody>
-      {% for reserva in entregados %}
-        <tr>
-          <td>{{ reserva.estudiante.nombre }}</td>
-          <td>{{ reserva.estudiante.codigo }}</td>
-          <td>{{ reserva.entrega.entregada_en }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>No hay entregas registradas.</p>
-{% endif %}
+  <section class="card" aria-labelledby="p-ent">
+    <h2 class="card-title" id="p-ent"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Entregados<span class="count">{{ entregados|length }}</span></h2>
+    {% if entregados %}
+      <ul class="rows" data-skeleton>
+        {% for reserva in entregados %}
+          <li class="row">
+            <span class="avatar{% if forloop.counter|divisibleby:2 %} alt{% endif %}" aria-hidden="true">{{ reserva.estudiante.nombre|slice:":1"|upper }}</span>
+            <div class="row-main">
+              <p class="row-title">{{ reserva.estudiante.nombre }}</p>
+              <p class="row-sub">{{ reserva.estudiante.codigo }} · entregado {{ reserva.entrega.entregada_en|date:"H:i" }}</p>
+            </div>
+            <i class="fa-solid fa-circle-check check-done" aria-hidden="true"></i>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>No hay entregas registradas.</p>
+    {% endif %}
+  </section>
 
-<h2>Lista de espera</h2>
-{% if espera %}
-  <table>
-    <thead>
-      <tr><th>#</th><th>Estudiante</th><th>Código</th><th>Solicitada</th></tr>
-    </thead>
-    <tbody>
-      {% for reserva in espera %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td>{{ reserva.estudiante.nombre }}</td>
-          <td>{{ reserva.estudiante.codigo }}</td>
-          <td>{{ reserva.solicitada_en }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>No hay personas en espera.</p>
-{% endif %}
+  <section class="card" aria-labelledby="p-esp">
+    <h2 class="card-title" id="p-esp"><i class="fa-solid fa-users" aria-hidden="true"></i>Lista de espera<span class="count">{{ espera|length }}</span></h2>
+    {% if espera %}
+      <ol class="rows" data-skeleton>
+        {% for reserva in espera %}
+          <li class="row">
+            <span class="avatar alt" aria-label="Puesto {{ forloop.counter }}">{{ forloop.counter }}</span>
+            <div class="row-main">
+              <p class="row-title">{{ reserva.estudiante.nombre }}</p>
+              <p class="row-sub">{{ reserva.estudiante.codigo }} · solicitó {{ reserva.solicitada_en|date:"j M, H:i" }}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="vacio"><i class="fa-regular fa-face-smile" aria-hidden="true"></i>No hay personas en espera.</p>
+    {% endif %}
+  </section>
 
-<h2>Cupos reasignados</h2>
-{% if reasignaciones %}
-  <table>
-    <thead>
-      <tr><th>Recibió el cupo</th><th>Reserva cancelada de</th><th>Fecha</th></tr>
-    </thead>
-    <tbody>
-      {% for evento in reasignaciones %}
-        <tr>
-          <td>{{ evento.reserva.estudiante.nombre }}</td>
-          <td>{{ evento.reserva_relacionada.estudiante.nombre|default:"—" }}</td>
-          <td>{{ evento.ocurrido_en }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Sin reasignaciones.</p>
-{% endif %}
-
-<p><a class="boton segundo" href="{% url 'personal_home' %}">← Volver a turnos</a></p>
+  <section class="card" aria-labelledby="p-rea">
+    <h2 class="card-title" id="p-rea"><i class="fa-solid fa-repeat" aria-hidden="true"></i>Cupos reasignados<span class="count">{{ reasignaciones|length }}</span></h2>
+    {% if reasignaciones %}
+      <ul class="rows" data-skeleton>
+        {% for evento in reasignaciones %}
+          <li class="reasig">
+            <i class="fa-solid fa-repeat" aria-hidden="true"></i>
+            <div class="reasig-txt">
+              <p class="quien">
+                <span>{{ evento.reserva.estudiante.nombre }}</span>
+                <i class="fa-solid fa-arrow-left" aria-label="recibió el cupo de"></i>
+                <span>cupo de {{ evento.reserva_relacionada.estudiante.nombre|default:"—" }}</span>
+              </p>
+              <p class="row-sub">{{ evento.ocurrido_en|date:"j M, H:i" }}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vacio"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>Sin reasignaciones.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
