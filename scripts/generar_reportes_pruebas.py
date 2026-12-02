@@ -54,7 +54,7 @@ def main():
                 f"- Versión evaluada: `{git('rev-parse', 'HEAD')}`",
                 f"- Fecha: {datetime.now().astimezone().isoformat(timespec='seconds')}",
                 "- Alcance: `reservas/` y `mesalibre/` (sin migraciones ni pruebas).",
-                f"- Total: {total.split('|')[-2].strip() if total else 'n/d'}",
+                f"- Total: {total.split('|')[4].strip() if total else 'n/d'}",
                 "",
                 cobertura.stdout,
             ]
