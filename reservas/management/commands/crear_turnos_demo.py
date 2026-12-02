@@ -1,14 +1,24 @@
 """Comando de gestión: crea turnos de prueba desde hoy hasta el viernes.
 
-Crea turnos (fecha/hora/cupos variados) para la demostración y, opcionalmente,
-siembra reservas de ejemplo para que los tableros tengan datos.
+Crea turnos (fecha/hora/cupos variados) y, opcionalmente, siembra reservas con
+una mezcla pensada para la demostración:
+
+- El primer turno (2 cupos) reproduce la ficha del ADR 0001 (cancelar + reasignar
+  + retiro), dejando historia rica en el tablero.
+- Aproximadamente 1/3 de los turnos quedan VACÍOS (para hacer flujos en vivo).
+- 1/3 quedan a la MITAD (con cupos libres para reservar).
+- 1/3 quedan LLENOS + lista de espera (para demostrar espera y reasignación).
+
+Ana, Bruno y Camila solo se usan en la ficha; quedan "libres" en el resto de
+turnos para que puedas iniciar sesión con ellos y solicitar cupos en vivo.
 
 Uso:
-    python manage.py crear_turnos_demo            # solo crea turnos
-    python manage.py crear_turnos_demo --poblar   # además siembra reservas
+    python manage.py crear_turnos_demo                 # solo crea turnos
+    python manage.py crear_turnos_demo --poblar        # además siembra reservas
+    python manage.py crear_turnos_demo --reset --poblar  # limpia y vuelve a sembrar
 
-Es idempotente: los turnos usan get_or_create y las reservas se siembran solo
-en turnos que aún no tienen ninguna.
+Es idempotente: los turnos usan get_or_create y las reservas se siembran solo en
+turnos que aún no tienen ninguna.
 """
 from datetime import date, time, timedelta
 
@@ -16,7 +26,7 @@ from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
 
 from reservas import services
-from reservas.models import EstadoTurno, Estudiante, Turno
+from reservas.models import EstadoTurno, Estudiante, Reserva, Turno
 
 # (hora, cupos). El primer horario (2 cupos) reproduce la ficha del ADR 0001.
 HORARIOS = [
@@ -27,8 +37,9 @@ HORARIOS = [
     (time(13, 0), 10),
 ]
 
-# Estudiantes de ejemplo: los 3 de la ficha + genéricos.
-NOMBRES_ESTUDIANTES = ["ana", "bruno", "camila"] + [f"est{i}" for i in range(1, 38)]
+# Estudiantes de la ficha y "relleno" para poblar turnos.
+FICHA = ["ana", "bruno", "camila"]
+FILLER = [f"est{i}" for i in range(1, 38)]  # 37 estudiantes de relleno
 
 
 class Command(BaseCommand):
@@ -40,8 +51,20 @@ class Command(BaseCommand):
             action="store_true",
             help="Siembra reservas de ejemplo en los turnos creados.",
         )
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Elimina todos los turnos y reservas antes de sembrar (reinicio limpio).",
+        )
 
     def handle(self, *args, **options):
+        if options["reset"]:
+            # Cascade: Reserva, EventoReserva y Entrega.
+            Turno.objects.all().delete()
+            self.stdout.write(
+                self.style.WARNING("Datos de demo eliminados (turnos y reservas).")
+            )
+
         hoy = date.today()
         dias_hasta_viernes = (4 - hoy.weekday()) % 7  # 4 = viernes
         viernes = hoy + timedelta(days=dias_hasta_viernes)
@@ -66,44 +89,77 @@ class Command(BaseCommand):
         if options["poblar"]:
             self._poblar()
 
-    def _poblar(self):
+    # ------------------------------------------------------------------
+    def _crear_estudiantes(self):
         grupo, _ = Group.objects.get_or_create(name="Estudiante")
 
-        estudiantes = []
-        for i, username in enumerate(NOMBRES_ESTUDIANTES, start=1):
-            user, _ = User.objects.get_or_create(username=username)
-            user.set_password("demo12345")
-            user.save()
-            user.groups.add(grupo)
-            estudiante, _ = Estudiante.objects.get_or_create(
-                usuario=user,
-                defaults={"codigo": f"D{i:03d}", "nombre": username.capitalize()},
-            )
-            estudiantes.append(estudiante)
+        ficha = []
+        for i, username in enumerate(FICHA, start=1):
+            ficha.append(self._crear_estudiante(grupo, username, codigo=f"D{i:03d}"))
 
-        turnos = Turno.objects.filter(estado=EstadoTurno.ABIERTO).order_by("fecha", "hora")
-        primer_turno = True
+        filler = []
+        for i, username in enumerate(FILLER, start=4):
+            filler.append(self._crear_estudiante(grupo, username, codigo=f"D{i:03d}"))
+
+        return ficha, filler
+
+    @staticmethod
+    def _crear_estudiante(grupo, username, codigo):
+        user, _ = User.objects.get_or_create(username=username)
+        user.set_password("demo12345")
+        user.save()
+        user.groups.add(grupo)
+        estudiante, _ = Estudiante.objects.get_or_create(
+            usuario=user,
+            defaults={"codigo": codigo, "nombre": username.capitalize()},
+        )
+        return estudiante
+
+    # ------------------------------------------------------------------
+    def _poblar(self):
+        ficha, filler = self._crear_estudiantes()
+        turnos = list(
+            Turno.objects.filter(estado=EstadoTurno.ABIERTO).order_by("fecha", "hora")
+        )
+
         sembrados = 0
-
-        for turno in turnos:
+        for idx, turno in enumerate(turnos):
             if turno.reservas.exists():
                 continue  # ya poblado, no repetir
 
-            # Llenar cupos + 3 en lista de espera (hasta el total de estudiantes).
-            n = min(turno.cupos_totales + 3, len(estudiantes))
-            for estudiante in estudiantes[:n]:
+            # 1) Ficha: el primer turno de 2 cupos (reproduce el ADR).
+            if idx == 0 and turno.cupos_totales == 2:
+                self._sembrar_ficha(turno, ficha)
+                sembrados += 1
+                continue
+
+            # 2) Dejar ~1/3 de los turnos vacíos (flujos en vivo).
+            if idx % 3 == 1:
+                continue
+
+            # 3) Lleno + espera (1/3) o a la mitad con cupos libres (1/3).
+            if idx % 3 == 2:
+                n = min(turno.cupos_totales + 3, len(filler))
+            else:
+                n = max(0, turno.cupos_totales // 2)
+
+            for estudiante in filler[:n]:
                 services.solicitar_cupo(turno_id=turno.id, estudiante_id=estudiante.id)
             sembrados += 1
-
-            # En el primer turno (2 cupos) se reproduce la ficha completa:
-            # cancelar a Ana (reasigna a Camila) y retirar a Bruno.
-            if primer_turno and turno.cupos_totales == 2:
-                ana = turno.reservas.get(estudiante__usuario__username="ana")
-                bruno = turno.reservas.get(estudiante__usuario__username="bruno")
-                services.cancelar_reserva(reserva_id=ana.id)
-                services.registrar_retiro(reserva_id=bruno.id)
-                primer_turno = False
 
         self.stdout.write(
             self.style.SUCCESS(f"Reservas sembradas en {sembrados} turno(s).")
         )
+
+    @staticmethod
+    def _sembrar_ficha(turno, ficha):
+        ana, bruno, camila = ficha
+        services.solicitar_cupo(turno_id=turno.id, estudiante_id=ana.id)
+        services.solicitar_cupo(turno_id=turno.id, estudiante_id=bruno.id)
+        services.solicitar_cupo(turno_id=turno.id, estudiante_id=camila.id)
+
+        # Ana cancela (Camila recibe el cupo) y Bruno retira.
+        ana_r = Reserva.objects.get(turno=turno, estudiante=ana)
+        bruno_r = Reserva.objects.get(turno=turno, estudiante=bruno)
+        services.cancelar_reserva(reserva_id=ana_r.id)
+        services.registrar_retiro(reserva_id=bruno_r.id)
