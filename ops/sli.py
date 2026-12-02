@@ -9,10 +9,18 @@ SLI (sobre peticiones a /api/ y páginas; se excluyen /healthz, /readyz y /stati
 
 - Disponibilidad: % de peticiones sin respuesta 5xx.      SLO ≥ 99,5 %
 - Latencia: % de peticiones atendidas en menos de 300 ms. SLO ≥ 95 %
+  Excluye la emisión de credenciales (/api/v1/auth/token/, /accounts/login/):
+  el hash PBKDF2 de la contraseña es lento A PROPÓSITO (≈0,5 s en la t3.small)
+  para frenar la fuerza bruta. Esas rutas sí cuentan para la disponibilidad.
 
 Uso (en la EC2, o con el log copiado):
     docker compose -p mesalibre logs nginx --no-log-prefix --since 1h | python3 ops/sli.py
     ... | python3 ops/sli.py --por-minuto       # serie para ver un incidente
+
+Alerta (``--alertar``): si en la ventana leída se incumple algún SLO, escribe
+una línea ``ALERTA ...`` en stderr y termina con código 2. Pensado para cron
+en la EC2 (ver docs/operacion/README.md §6), p. ej. cada 5 minutos sobre los
+últimos 5 minutos, con un mínimo de peticiones para no alertar por ruido.
 """
 import argparse
 import json
@@ -30,6 +38,7 @@ LINEA = re.compile(
     r"rt=(?P<rt>[\d.]+) urt=\S+ upstream=(?P<upstream>\S*)"
 )
 EXCLUIDAS = ("/healthz", "/readyz", "/static/")
+SIN_SLO_LATENCIA = ("/api/v1/auth/token/", "/accounts/login/")
 
 
 def percentil(valores, p):
@@ -44,10 +53,11 @@ def calcular(registros):
     if not total:
         return {"peticiones": 0}
     errores = sum(1 for r in registros if r["estado"] >= 500)
-    rapidas = sum(1 for r in registros if r["rt"] < UMBRAL_S)
-    tiempos = [r["rt"] * 1000 for r in registros]
+    con_slo = [r for r in registros if not r["ruta"].startswith(SIN_SLO_LATENCIA)] or registros
+    rapidas = sum(1 for r in con_slo if r["rt"] < UMBRAL_S)
+    tiempos = [r["rt"] * 1000 for r in con_slo]
     disp = 100 * (total - errores) / total
-    lat = 100 * rapidas / total
+    lat = 100 * rapidas / len(con_slo)
     presupuesto = total * (100 - SLO_DISPONIBILIDAD) / 100
     return {
         "peticiones": total,
@@ -70,6 +80,7 @@ def leer(flujo):
         if not m or m["ruta"].startswith(EXCLUIDAS):
             continue
         yield {
+            "ruta": m["ruta"],
             "minuto": datetime.strptime(m["fecha"], "%d/%b/%Y:%H:%M:%S %z").strftime("%H:%M"),
             "estado": int(m["estado"]),
             "rt": float(m["rt"]),
@@ -81,6 +92,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("archivo", nargs="?", help="log de Nginx (por defecto, stdin)")
     p.add_argument("--por-minuto", action="store_true", help="añade la serie minuto a minuto")
+    p.add_argument("--alertar", action="store_true", help="código 2 y línea ALERTA si se incumple un SLO")
+    p.add_argument("--minimo", type=int, default=20, help="peticiones mínimas para evaluar la alerta")
     a = p.parse_args()
     flujo = open(a.archivo, encoding="utf-8") if a.archivo else sys.stdin  # noqa: SIM115
     registros = list(leer(flujo))
@@ -95,6 +108,15 @@ def main():
         }
     json.dump(salida, sys.stdout, indent=2, ensure_ascii=False)
     print()
+    if a.alertar and salida["peticiones"] >= a.minimo:
+        fallas = []
+        if not salida["slo_disponibilidad_ok"]:
+            fallas.append(f"disponibilidad {salida['disponibilidad_pct']} % < {SLO_DISPONIBILIDAD} %")
+        if not salida["slo_latencia_ok"]:
+            fallas.append(f"bajo 300 ms {salida['bajo_300ms_pct']} % < {SLO_LATENCIA} %")
+        if fallas:
+            print(f"ALERTA SLO ({salida['peticiones']} peticiones): " + "; ".join(fallas), file=sys.stderr)
+            sys.exit(2)
 
 
 if __name__ == "__main__":

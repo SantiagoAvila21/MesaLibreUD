@@ -14,7 +14,7 @@ exige tres cosas que una API resuelve:
 
 - **Pruebas de contrato** (RA5): hace falta un contrato formal con el que
   comparar las respuestas.
-- **Escalamiento** (RA7): el generador de carga (k6) debe ejercitar el sistema
+- **Escalamiento** (RA2 y RA8, escenario de rendimiento): el generador de carga (k6) debe ejercitar el sistema
   por HTTP, pasando por Nginx, con respuestas fáciles de comprobar (códigos y
   JSON) y sin manejar CSRF de formularios.
 - **Integración:** el caso de la ficha debe ejecutarse "por la API" sobre una

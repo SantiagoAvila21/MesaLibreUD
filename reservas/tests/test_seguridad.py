@@ -23,7 +23,7 @@ class FuerzaBrutaTests(BaseAPITestCase):
     def test_s01_token_limitado_por_intentos(self):
         """S01 · Adivinar contraseñas en /auth/token/ se corta tras 20 intentos por minuto.
 
-        Requisito: RA10 · STRIDE S (suplantación por fuerza bruta)
+        Requisito: R20 · STRIDE S (suplantación por fuerza bruta)
         Entrada: 21 POST seguidos con contraseñas erróneas desde la misma IP.
         Esperado: 20 respuestas 400; la 21.ª responde 429 demasiadas_solicitudes, aun con la
         contraseña correcta.
@@ -43,7 +43,7 @@ class CsrfTests(BaseAPITestCase):
     def test_s02_formulario_sin_token_csrf_rechazado(self):
         """S02 · Un POST web sin token CSRF (petición forjada desde otro sitio) se rechaza.
 
-        Requisito: RA10 · STRIDE T (manipulación) / CSRF
+        Requisito: R20 · STRIDE T (manipulación) / CSRF
         Entrada: Ana con sesión iniciada; POST a solicitar sin csrfmiddlewaretoken.
         Esperado: 403 y ninguna reserva creada.
         """
@@ -63,7 +63,7 @@ class InyeccionTests(BaseAPITestCase):
     def test_s03_entradas_con_sql_no_alteran_consultas(self):
         """S03 · Cadenas con SQL en filtros, rutas y credenciales no alteran las consultas.
 
-        Requisito: RA10 · STRIDE T/I (inyección SQL); el ORM parametriza todas las consultas
+        Requisito: R20 · STRIDE T/I (inyección SQL); el ORM parametriza todas las consultas
         Entrada: ?estado=ABIERTO' OR '1'='1; /reservas/1 OR 1=1/; usuario ' OR '1'='1 en el token.
         Esperado: filtro inválido ignorado (mismo listado que sin filtro), 404 en la ruta,
         400 en el token; ningún 500; la tabla de turnos intacta.
@@ -86,7 +86,7 @@ class ExposicionTests(BaseAPITestCase):
     def test_s04_error_interno_sin_detalles(self):
         """S04 · Un error no controlado no expone detalles internos y queda en el log con su id.
 
-        Requisito: RA10 · STRIDE I (divulgación) / RA8
+        Requisito: R20 · STRIDE I (divulgación) / R18
         Entrada: el listado de turnos lanza una excepción con un texto interno; DEBUG=False.
         Esperado: 500 sin el texto ni traza en el cuerpo; log ERROR con el mismo request_id.
         """
@@ -107,7 +107,7 @@ class ExposicionTests(BaseAPITestCase):
     def test_s05_cabeceras_de_seguridad(self):
         """S05 · Las respuestas llevan cabeceras contra clickjacking y sniffing de tipo.
 
-        Requisito: RA10 · STRIDE T/I (navegador)
+        Requisito: R20 · STRIDE T/I (navegador)
         Entrada: GET /accounts/login/ y GET /api/v1/turnos/.
         Esperado: X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy same-origin.
         """

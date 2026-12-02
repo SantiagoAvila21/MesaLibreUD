@@ -4,7 +4,7 @@
 |---|---|
 | Proyecto | Reservas de almuerzos del comedor universitario (Grupo 5) |
 | Autores | Santiago Avila Gomez · Santiago Sánchez Moya |
-| Versión del plan | 1.1 (2 de diciembre de 2026): añade observabilidad (O) y seguridad (S) de la Fase 5b |
+| Versión del plan | 1.2 (2 de diciembre de 2026): observabilidad (O) y seguridad (S) de la Fase 5b; arquitectura (M) de la Fase 6 |
 | Decisión evaluada | [ADR 0001](../adr/ADR_0001_reasignacion_de_cupos.md): reasignación en la misma transacción, bajo bloqueo del turno |
 | Contrato evaluado | [`docs/api/openapi.yaml`](../api/openapi.yaml) ([ADR 0002](../adr/ADR_0002_api_rest_drf_openapi.md)) |
 
@@ -63,8 +63,9 @@ seguridad y SBOM (Fases 4 y 5b).
 | R16 | La API cumple `openapi.yaml`: rutas, esquemas, códigos y errores `{codigo, detalle}` | ADR §10; ADR 0002 |
 | R17 | Sondas de salud `/healthz` y `/readyz` | ADR §10 |
 | R18 | Cada petición es trazable: `X-Request-ID` propagado, log JSON con ruta, estado, duración y usuario, sin secretos; eventos de dominio en el log | RA8; [operación](../operacion/README.md) |
-| R19 | Degradación controlada: sin base de datos, `/readyz` y la API responden 503 (con `Retry-After`) y `/healthz` 200 | RA9 |
-| R20 | Amenazas STRIDE mitigadas: fuerza bruta, CSRF, inyección SQL, divulgación en errores, cabeceras del navegador | RA10; [modelo de amenazas](../seguridad/MODELO_AMENAZAS.md) |
+| R19 | Degradación controlada: sin base de datos, `/readyz` y la API responden 503 (con `Retry-After`) y `/healthz` 200 | RA8 |
+| R20 | Amenazas STRIDE mitigadas: fuerza bruta, CSRF, inyección SQL, divulgación en errores, cabeceras del navegador | RA9; [modelo de amenazas](../seguridad/MODELO_AMENAZAS.md) |
+| R21 | Límites entre capas: el dominio no depende de HTTP y solo `services.py` escribe estados, entregas y eventos | RA4; ADR §8.2 |
 
 ## 3. Estrategia por nivel
 
@@ -79,6 +80,7 @@ seguridad y SBOM (Fases 4 y 5b).
 | Contrato | C01–C05 | `test_contrato.py` | Respuestas frente a `openapi.yaml` | `jsonschema` en modo estricto (sin campos no documentados) + cobertura del 100 % de las combinaciones ruta·método·código |
 | Web | W01–W09 | `test_vistas_web.py` | Vistas HTML, acceso por rol, redirección segura | `django.test.Client` |
 | Observabilidad | O01–O06 | `test_observabilidad.py` | `X-Request-ID`, línea de acceso JSON sin secretos, eventos de dominio tras confirmar, 503 sin base | `assertLogs` + el formateador JSON real; `mock` de la conexión |
+| Arquitectura | M01–M03 | `test_arquitectura.py` | Dirección de dependencias y escrituras solo desde el dominio | Análisis del código fuente con `ast` (`SimpleTestCase`, sin base de datos) |
 | Seguridad | S01–S05 | `test_seguridad.py` | Amenazas del modelo STRIDE probadas | `APIClient`, `Client(enforce_csrf_checks=True)` |
 
 **Base de datos.** Todas las pruebas usan **PostgreSQL 16**, no SQLite,
@@ -110,6 +112,7 @@ migraciones** del proyecto y la elimina al terminar.
 | R18 | O01, O02, O03, O04 |
 | R19 | O05, O06 |
 | R20 | S01, S02, S03, S04, S05, O02 (más A02, A03, A06, W03, W08) |
+| R21 | M01, M02, M03 |
 
 ### Casos exigidos por el enunciado
 

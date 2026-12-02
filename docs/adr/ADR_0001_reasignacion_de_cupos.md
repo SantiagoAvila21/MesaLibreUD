@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Aceptado** (v1.0) — sustituye al borrador 0.1 (`ADR_0001_Reasignacion_de_cupos.docx`) |
+| Estado | **Aceptado** (v1.1) — sustituye al borrador 0.1 (`ADR_0001_Reasignacion_de_cupos.docx`) |
 | Fecha | 2 de diciembre de 2026 (borrador 0.1: 1 de diciembre de 2026) |
 | Proyecto | Proyecto 5 · Grupo 5 · Reservas de almuerzos en el comedor universitario · Informática I |
 | Autores | Santiago Avila Gomez · Santiago Sánchez Moya |
@@ -22,6 +22,9 @@
   (§11). Se añaden la estimación de costo (§13), una matriz de trazabilidad
   entre reglas y pruebas (§15) y una tabla de **previsto vs. medido** (§16).
 - Se justifica no usar Kubernetes (§12.4).
+- **v1.1 (Fase 6):** escenarios medibles de atributos de calidad y tabla de
+  compromisos (§3.1); costo real con gp2 (§13); previsto vs. medido con los
+  resultados de operación y seguridad de la Fase 5b (§16).
 
 ---
 
@@ -81,6 +84,27 @@ sin una tabla propia.
 - **Entrega:** pruebas automatizadas, escalamiento medido (2 niveles de demanda
   × 2 capacidades), CI/CD, README sin credenciales y retiro de los recursos al
   terminar.
+
+### 3.1 Atributos de calidad priorizados (escenarios medibles)
+
+Orden de prioridad: **corrección > recuperabilidad > rendimiento > costo**. Cada
+escenario tiene una medida y un resultado verificado (detalle en §16).
+
+| # | Atributo | Estímulo y entorno | Respuesta esperada | Medida | Resultado |
+|---|---|---|---|---|---|
+| E1 | **Corrección (consistencia)** | Cancelaciones, solicitudes y retiros simultáneos sobre el mismo turno, incluidos reintentos, en operación normal y bajo saturación | El cupo nunca se asigna dos veces; la espera respeta el orden; repetir no tiene efecto | Violaciones de `entregas + pendientes ≤ cupos` reconstruidas evento a evento; reasignaciones duplicadas | **0 y 0**: I03–I07 con hilos; 30 ≤ 30 en 16 turnos y 571 reasignaciones a 110 op/s (Fase 5a) |
+| E2 | **Rendimiento** | 40 op/s (unas 2 400/min, mezcla 80/20 lectura/escritura) durante 2 min, en la EC2 t3.small | Respuestas rápidas sin errores | p95 de lecturas y escrituras; tasa de errores | p95 **42/39 ms** < 300 ms, **0 %** errores. Capacidad máxima unas 90 op/s (Fase 5a) |
+| E3 | **Recuperabilidad (disponibilidad)** | Cae una réplica web, PostgreSQL se detiene 30 s o se reinicia la EC2, en producción | El sistema avisa del problema, se recupera solo y no pierde datos confirmados | Errores 5xx vistos por Nginx; segundos sin servicio; huella de datos antes/después | Réplica: **0 errores**. BD: 503 controlado 31 s y recuperación sola. Reinicio: **29,6 s**, huella idéntica (Fase 5b) |
+
+**Tabla de compromisos** (qué se sacrificó, a cambio de qué):
+
+| Decisión | Favorece | Sacrifica | Por qué se acepta |
+|---|---|---|---|
+| Reasignar en la misma transacción (A) | E1 corrección, simplicidad | Algo de latencia en cancelar; serializa las escrituras de un mismo turno | Medido: las escrituras no son más lentas que las lecturas (39 frente a 42 ms); el límite fue la CPU (§16) |
+| Una sola EC2 con Docker Compose | Costo, simplicidad, reproducibilidad en el sandbox | Disponibilidad: punto único de falla, unos 30 s sin servicio al reiniciar | Fuera del alcance de un piloto; mitigado con reinicio automático, datos en EBS y respaldo probado |
+| Estado calculado, no contadores (§12.5) | E1 (no hay contadores que desincronizar) | Consultas de agregación en el tablero | Volumen pequeño, consultas indexadas |
+| Logs JSON con `request_id` en lugar de trazas distribuidas | Costo y simplicidad (un solo proceso de aplicación) | No hay trazas entre servicios ni panel | Hay un solo salto (Nginx → Django) y basta para diagnosticar; registrado como deuda |
+| TLS autofirmado y sin HSTS | Funciona sin dominio en el sandbox | Confianza del navegador | Riesgo residual documentado en el modelo de amenazas |
 
 ## 4. Alternativas consideradas
 
@@ -601,7 +625,7 @@ del laboratorio.
 |---|---|---|---|
 | EC2 t3.small (aplicación) | ~0,021 USD/h | 4 sesiones × 3 h | ~0,25 USD |
 | EC2 t3.micro (generador de carga) | ~0,010 USD/h | 2 sesiones × 3 h | ~0,06 USD |
-| EBS gp3 20 GB | ~0,08 USD/GB-mes | ~12 h | ~0,03 USD |
+| EBS gp2 26 GB (16 raíz + 10 datos; el sandbox no permite gp3) | ~0,10 USD/GB-mes | ~15 h | ~0,05 USD |
 | SSM Parameter Store (estándar) | sin costo | 2 parámetros | 0 USD |
 | Transferencia de datos | despreciable | — | ~0 USD |
 | **Total estimado** | | | **< 1 USD** |
@@ -665,7 +689,7 @@ SELECT
 
 | Aspecto | Previsto | Medido | Fuente |
 |---|---|---|---|
-| Pruebas automatizadas | 100 % verdes | **65/65** verdes; cobertura 95 %; contrato 43/43 combinaciones | Fase 3 ([informe](../pruebas/reportes/INFORME_PRUEBAS.md)) |
+| Pruebas automatizadas | 100 % verdes | **83/83** verdes (incluye observabilidad, seguridad y arquitectura); cobertura 96 %; contrato 43/43 combinaciones | Fases 3, 5b y 6 ([informe](../pruebas/reportes/INFORME_PRUEBAS.md)) |
 | Caso de la ficha | 1 entrega, 1 pendiente, 0 libres, 0 en espera, 1 reasignación | **Cumple** por API + SQL en BD migrada y BD limpia, y contra la URL pública (HTTPS) | Fases 3 y 4 |
 | Reasignaciones duplicadas ante reintentos concurrentes | 0 | **0** (dos cancelaciones simultáneas → 1 reasignación, I05) | Fase 3 |
 | Violaciones de la invariante bajo carga | 0 | **0**: máximo reconstruido del historial = 30 ≤ 30 en 16 turnos, ~9 400 eventos y 571 reasignaciones | Fase 5a |
@@ -673,7 +697,9 @@ SELECT
 | Tasa de errores bajo carga | < 1 % (excluye 409/422 de negocio) | **0 %** en las 4 ejecuciones, incluso saturado | Fase 5a |
 | Mejora con 2 réplicas | Mejora en lecturas; poca o ninguna en escrituras sobre un mismo turno (bloqueo y BD) | **Ninguna** (81,7 frente a 90,3 op/s): el límite es la CPU de la EC2 (2 vCPU compartidos), no el bloqueo; las escrituras no son más lentas que las lecturas | Fase 5a |
 | Ventana «cupo sin dueño» | A: 0 ms · B: > 0 | A: 0 por construcción (misma transacción); B no se implementó (opcional) | Fase 5a |
-| Recuperación tras caída de un contenedor | < 60 s sin pérdida de datos confirmados | Reinicio completo de la EC2: `/readyz` a los **29 s**, datos intactos (caída de contenedores: Fase 5b) | Fase 4 |
+| Recuperación tras caída de un contenedor | < 60 s sin pérdida de datos confirmados | Réplica web caída: **0 errores 5xx** (Nginx reintenta en la otra) y sana en 19 s. PostgreSQL detenido 30 s: API **503** (nunca 500), recuperación sola. Reinicio de la EC2: **29,6 s**, huella de datos idéntica | Fases 4 y 5b ([operación](../operacion/README.md)) |
+| Respaldo | Restaurable | `pg_dump` restaurado en una base temporal con la misma huella (md5 de la bitácora) | Fase 5b |
+| Seguridad | 0 secretos y 0 vulnerabilidades corregibles | Gitleaks 0 en todo el historial; Bandit y pip-audit 0; Trivy: 0 con corrección tras parchear Debian y quitar pip de la imagen; 20 amenazas STRIDE con control y evidencia | Fase 5b ([seguridad](../seguridad/MODELO_AMENAZAS.md)) |
 | Costo del sandbox | < 1 USD | ~0,10 USD por sesión de 3 h (t3.small + t3.micro + 34 GB gp2, precios de referencia) | Fases 4 y 5a |
 
 ## 17. Supuestos y pendientes
@@ -686,5 +712,6 @@ SELECT
   se justifica con el análisis.
 - HTTPS: certificado autofirmado o HTTP en la IP pública, según lo que permita
   el laboratorio (sin dominio propio). Se documenta en la Fase 4.
-- Observabilidad: logs JSON con `X-Request-ID` como mínimo. Prometheus y
-  Grafana son opcionales.
+- Observabilidad: implementada con logs JSON, `X-Request-ID` y SLI derivados
+  del log de Nginx (Fase 5b). Prometheus, Grafana y trazas OpenTelemetry quedan
+  como deuda registrada (ver `docs/DEUDA_TECNICA.md`).
