@@ -11,7 +11,8 @@
 #
 # Uso:  bash deploy/aws/desplegar.sh [ref=HEAD]
 #       ESCALA=2 bash deploy/aws/desplegar.sh          # dos réplicas de web
-#       IMAGE=ghcr.io/<owner>/mesalibreud:<sha> bash deploy/aws/desplegar.sh
+#       IMAGE=ghcr.io/<owner>/mesalibreud:sha-<commit> bash deploy/aws/desplegar.sh <commit>
+#       (REGISTRY_USER/REGISTRY_TOKEN si la imagen es privada; viajan por stdin)
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/config.env"
@@ -40,6 +41,7 @@ SK="$(aws_ ssm get-parameter --name "$SSM_SECRET_KEY" --with-decryption --query 
   [[ -n "${ESCALA:-}" ]] && printf 'export ESCALA=%q\n' "$ESCALA"
   [[ -n "${GUNICORN_WORKERS:-}" ]] && printf 'export GUNICORN_WORKERS=%q\n' "$GUNICORN_WORKERS"
   [[ -n "${DRF_THROTTLE_AUTH:-}" ]] && printf 'export DRF_THROTTLE_AUTH=%q\n' "$DRF_THROTTLE_AUTH"
+  [[ -n "${REGISTRY_TOKEN:-}" ]] && printf 'export REGISTRY_USER=%q REGISTRY_TOKEN=%q\n' "${REGISTRY_USER:-}" "$REGISTRY_TOKEN"
   echo 'cd /opt/mesalibre/current && exec bash deploy/deploy.sh'
 } | "${SSH[@]}" 'bash -s'
 unset PW SK

@@ -58,7 +58,11 @@ ESCALA_ARGS=(--scale "web=${ESCALA:-1}")
 if [[ -n "${IMAGE:-}" ]]; then
   export IMAGE
   log "Usando imagen publicada: $IMAGE"
+  if [[ -n "${REGISTRY_TOKEN:-}" ]]; then
+    printf '%s' "$REGISTRY_TOKEN" | docker login "${IMAGE%%/*}" -u "${REGISTRY_USER:-token}" --password-stdin >/dev/null
+  fi
   "${COMPOSE[@]}" pull migrate web
+  if [[ -n "${REGISTRY_TOKEN:-}" ]]; then docker logout "${IMAGE%%/*}" >/dev/null; fi
   "${COMPOSE[@]}" up -d --no-build --remove-orphans "${ESCALA_ARGS[@]}"
 else
   export IMAGE="mesalibre-web:${GIT_SHA}"
