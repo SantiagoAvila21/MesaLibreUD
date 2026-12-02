@@ -17,6 +17,7 @@ Formato esperado del docstring de cada prueba::
     Esperado: Ana CONFIRMADA; eventos SOLICITADA, CONFIRMADA.
 """
 import json
+import logging
 import platform
 import re
 import subprocess
@@ -36,6 +37,8 @@ TIPOS = {
     "A": "API funcional",
     "C": "Contrato (OpenAPI)",
     "W": "Web (vistas HTML)",
+    "O": "Observabilidad",
+    "S": "Seguridad",
 }
 _CAMPOS = ("Requisito", "Entrada", "Esperado")
 
@@ -132,6 +135,13 @@ class RunnerConInforme(DiscoverRunner):
             metavar="DIR",
             help="Genera INFORME_PRUEBAS.md e informe_pruebas.json en DIR.",
         )
+
+    def setup_test_environment(self, **kwargs):
+        super().setup_test_environment(**kwargs)
+        # Una línea de acceso por petición ensuciaría la salida de la suite; las
+        # pruebas que la verifican usan assertLogs, que reactiva el logger.
+        for nombre in ("mesalibre.peticiones", "reservas.dominio"):
+            logging.getLogger(nombre).setLevel(logging.CRITICAL)
 
     def get_resultclass(self):
         return ResultadoConEvidencia if self.informe else super().get_resultclass()

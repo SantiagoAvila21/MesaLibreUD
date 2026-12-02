@@ -1,0 +1,7 @@
+21:26:17  Experimento 'replica' contra https://<IP_PUBLICA_EC2>/ (versión c5157f944195)
+21:26:22  Estado inicial: mesalibre-db-1=Up About a minute (healthy) mesalibre-migrate-1=Exited (0) About a minute ago mesalibre-nginx-1=Up About a minute mesalibre-web-1=Up About a minute (healthy) mesalibre-web-2=Up About a minute (healthy) 
+21:26:38  Línea base de 15 s tomada; se inyecta el fallo (segundo ~15 de la sonda).
+21:26:40  SIGKILL al proceso principal de mesalibre-web-1 (simula una caída abrupta del proceso).
+21:26:59  mesalibre-web-1 tras la caída: running reinicios=1 salud=healthy
+21:27:55  Sonda terminada. Estado final: mesalibre-db-1=Up 3 minutes (healthy) mesalibre-migrate-1=Exited (0) 3 minutes ago mesalibre-nginx-1=Up 2 minutes mesalibre-web-1=Up About a minute (healthy) mesalibre-web-2=Up 3 minutes (healthy) 
+21:27:58  Resumen de la sonda: {"healthz":{"muestras":87,"disponibilidad_pct":100.0,"interrupciones":0,"interrupcion_mas_larga_s":0,"desde_s":null,"hasta_s":null,"codigos":{"200":87}},"readyz":{"muestras":87,"disponibilidad_pct":100.0,"interrupciones":0,"interrupcion_mas_larga_s":0,"desde_s":null,"hasta_s":null,"codigos":{"200":87}},"api":{"muestras":87,"disponibilidad_pct":98.85,"interrupciones":1,"interrupcion_mas_larga_s":2.5,"desde_s":7.0,"hasta_s":9.5,"codigos":{"0":1,"200":86}}}

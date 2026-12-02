@@ -1,0 +1,37 @@
+{
+  "healthz": {
+    "muestras": 98,
+    "disponibilidad_pct": 100.0,
+    "interrupciones": 0,
+    "interrupcion_mas_larga_s": 0,
+    "desde_s": null,
+    "hasta_s": null,
+    "codigos": {
+      "200": 98
+    }
+  },
+  "readyz": {
+    "muestras": 98,
+    "disponibilidad_pct": 67.35,
+    "interrupciones": 1,
+    "interrupcion_mas_larga_s": 33.6,
+    "desde_s": 15.9,
+    "hasta_s": 49.5,
+    "codigos": {
+      "200": 66,
+      "503": 32
+    }
+  },
+  "api": {
+    "muestras": 98,
+    "disponibilidad_pct": 68.37,
+    "interrupciones": 1,
+    "interrupcion_mas_larga_s": 31.2,
+    "desde_s": 15.9,
+    "hasta_s": 47.1,
+    "codigos": {
+      "200": 67,
+      "503": 31
+    }
+  }
+}

@@ -1,0 +1,3 @@
+turno 1: cupos=2 entregadas=0 pendientes=0 espera=0 max_historial=0 OK
+turno 2: cupos=2 entregadas=1 pendientes=1 espera=0 max_historial=2 OK
+turno 3: cupos=2 entregadas=1 pendientes=1 espera=0 max_historial=2 OK

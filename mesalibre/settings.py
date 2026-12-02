@@ -61,6 +61,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Primero: id de petición y registro de acceso (incluye el tiempo de todo lo demás).
+    "mesalibre.observabilidad.MiddlewareObservabilidad",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -102,6 +104,9 @@ DATABASES = {
         "HOST": env("POSTGRES_HOST", "127.0.0.1"),
         "PORT": env("POSTGRES_PORT", "5433"),
         "CONN_MAX_AGE": int(env("CONN_MAX_AGE", "60")),
+        # Comprueba la conexión persistente antes de reutilizarla: tras una caída
+        # o reinicio de PostgreSQL, la primera petición no falla con una conexión rota.
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 
@@ -130,15 +135,29 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Logs (stdout, recogidos por Docker) -------------------------------------
+# DJANGO_LOG_FORMAT=json (producción) → una línea JSON por registro con
+# request_id; "texto" (desarrollo) → formato legible. Ver docs/operacion/.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "mesalibre.observabilidad.FiltroRequestId"}},
     "formatters": {
-        "simple": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+        "texto": {"format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"},
+        "json": {"()": "mesalibre.observabilidad.FormateadorJSON"},
     },
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": env("DJANGO_LOG_FORMAT", "texto"),
+            "filters": ["request_id"],
+        }
+    },
     "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", "INFO")},
-    "loggers": {"django.db.backends": {"level": "WARNING"}},
+    "loggers": {
+        "django.db.backends": {"level": "WARNING"},
+        # django.request repite los 4xx/5xx que ya registra mesalibre.peticiones.
+        "django.request": {"level": "ERROR"},
+    },
 }
 
 # Runner con informe de ejecución opcional (--informe DIR). Ver docs/pruebas/.

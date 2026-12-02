@@ -54,6 +54,13 @@ SSM Parameter Store (SecureString) ── secretos ──▶ leídos por el oper
   ```
 - La llave `vockey` del laboratorio en `~/.ssh/labsuser.pem`. En Windows hay que restringir su ACL (PowerShell):
   `icacls $env:USERPROFILE\.ssh\labsuser.pem /inheritance:r /grant:r "$($env:USERNAME):(R)"`.
+- **Cada sandbox nuevo genera otra `vockey`.** Si la huella no coincide con el `.pem`
+  descargado, se puede crear una llave propia del proyecto y usarla con las variables
+  `NOMBRE_LLAVE` y `LLAVE_SSH` (la clave privada queda solo en `~/.ssh`):
+  ```bash
+  $AWS_CMD ec2 create-key-pair --key-name mesalibre-llave --query KeyMaterial --output text > ~/.ssh/mesalibre-llave.pem
+  export NOMBRE_LLAVE=mesalibre-llave LLAVE_SSH=~/.ssh/mesalibre-llave.pem
+  ```
 
 ## 3. Paso a paso
 
@@ -121,8 +128,8 @@ llave `vockey`, con SSH restringido a la IP del desarrollador).
 
 | Job | Pasos |
 |---|---|
-| `calidad` | Ruff (incluye reglas de seguridad `S`), Bandit (severidad ≥ media) y pip-audit sobre `requirements.txt` |
-| `pruebas` | Servicio PostgreSQL 16; `check`, `makemigrations --check`, `check --deploy`; contrato OpenAPI igual al generado; 69 pruebas con cobertura ≥ 90 % e informe; ficha por HTTP en BD migrada y BD limpia; artefactos con los reportes |
+| `calidad` | Gitleaks sobre todo el historial (falla si hay secretos), Ruff (incluye reglas de seguridad `S`), Bandit (severidad ≥ media, también `ops/`) y pip-audit sobre `requirements.txt` |
+| `pruebas` | Servicio PostgreSQL 16; `check`, `makemigrations --check`, `check --deploy`; contrato OpenAPI igual al generado; 80 pruebas con cobertura ≥ 90 % e informe; ficha por HTTP en BD migrada y BD limpia; artefactos con los reportes |
 | `imagen` | Build con Buildx y caché; Trivy (tabla de HIGH/CRITICAL, y **falla con CRITICAL corregibles**); **SBOM CycloneDX** como artefacto; en `main`, push a `ghcr.io/<owner>/<repo>:sha-<commit>` y `:latest` |
 
 **`.github/workflows/deploy.yml`** (manual, `workflow_dispatch`): lee las

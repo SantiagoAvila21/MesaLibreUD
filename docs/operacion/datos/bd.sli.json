@@ -1,0 +1,43 @@
+{
+  "slo": {
+    "disponibilidad_pct": 99.5,
+    "bajo_300ms_pct": 95.0
+  },
+  "peticiones": 98,
+  "errores_5xx": 31,
+  "disponibilidad_pct": 68.367,
+  "slo_disponibilidad_ok": false,
+  "bajo_300ms_pct": 98.98,
+  "slo_latencia_ok": true,
+  "p95_ms": 17.0,
+  "p99_ms": 42.0,
+  "presupuesto_error_consumido_pct": 6326.5,
+  "codigos": {
+    "200": 67,
+    "503": 31
+  },
+  "por_replica": {
+    "172.18.0.4:8000": 49,
+    "172.18.0.3:8000": 49
+  },
+  "por_minuto": {
+    "21:28": {
+      "peticiones": 34,
+      "errores_5xx": 19,
+      "disponibilidad_pct": 44.118,
+      "p95_ms": 13.0
+    },
+    "21:29": {
+      "peticiones": 58,
+      "errores_5xx": 12,
+      "disponibilidad_pct": 79.31,
+      "p95_ms": 13.0
+    },
+    "21:30": {
+      "peticiones": 6,
+      "errores_5xx": 0,
+      "disponibilidad_pct": 100.0,
+      "p95_ms": 42.0
+    }
+  }
+}

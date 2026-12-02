@@ -1,0 +1,5 @@
+turnos=2
+reservas=3
+entregas=1
+eventos=9
+md5_eventos=e8fa9db0047563afba222ac2574cd422

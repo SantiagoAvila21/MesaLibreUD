@@ -155,7 +155,7 @@ Plan, trazabilidad requisito → caso y criterios de aceptación:
 
 ```bash
 pip install -r requirements-dev.txt               # incluye coverage
-python manage.py test reservas                    # 69 casos (requiere PostgreSQL)
+python manage.py test reservas                    # 80 casos (requiere PostgreSQL)
 python scripts/integracion_ficha.py               # ficha por HTTP en BD migrada y BD limpia
 python scripts/generar_reportes_pruebas.py        # todo lo anterior + regenera los reportes
 ```

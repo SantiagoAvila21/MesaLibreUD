@@ -1,0 +1,11 @@
+21:35:17  Experimento 'reinicio' contra https://<IP_PUBLICA_EC2>/ (versión c5157f944195)
+21:35:23  Estado inicial: mesalibre-db-1=Up 4 minutes (healthy) mesalibre-migrate-1=Exited (0) 10 minutes ago mesalibre-nginx-1=Up 4 minutes mesalibre-web-1=Up 4 minutes (healthy) mesalibre-web-2=Up 4 minutes (healthy) 
+  ficha previa: RESULTADO: OK (turno #2)
+21:35:56  Huella antes: turnos=2 reservas=3 entregas=1 eventos=9 md5_eventos=e8fa9db0047563afba222ac2574cd422 
+21:36:11  Línea base de 15 s tomada; se inyecta el fallo (segundo ~15 de la sonda).
+21:36:11  sudo systemctl reboot de la EC2
+21:36:44  /readyz responde de nuevo tras el reinicio.
+21:39:59  Sonda terminada. Estado final: mesalibre-db-1=Up 3 minutes (healthy) mesalibre-migrate-1=Exited (0) 15 minutes ago mesalibre-nginx-1=Up 3 minutes mesalibre-web-1=Up 3 minutes (healthy) mesalibre-web-2=Up 3 minutes (healthy) 
+21:40:00  Huella después: turnos=2 reservas=3 entregas=1 eventos=9 md5_eventos=e8fa9db0047563afba222ac2574cd422 
+21:40:00  PERSISTENCIA OK: huella idéntica antes y después del reinicio.
+21:40:05  Resumen de la sonda: {"healthz":{"muestras":216,"disponibilidad_pct":94.44,"interrupciones":2,"interrupcion_mas_larga_s":29.6,"desde_s":16.0,"hasta_s":45.6,"codigos":{"0":4,"200":204,"502":8}},"readyz":{"muestras":216,"disponibilidad_pct":94.44,"interrupciones":2,"interrupcion_mas_larga_s":29.6,"desde_s":16.0,"hasta_s":45.6,"codigos":{"0":4,"200":204,"502":8}},"api":{"muestras":216,"disponibilidad_pct":94.91,"interrupciones":2,"interrupcion_mas_larga_s":28.3,"desde_s":16.0,"hasta_s":44.3,"codigos":{"0":5,"200":205,"502":6}}}

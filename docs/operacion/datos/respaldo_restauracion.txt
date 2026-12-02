@@ -1,0 +1,4 @@
+respaldo mesalibre-20261202T214137Z.dump (52K)
+  original:   6 reservas, 18 eventos, md5=73c6c11db54786a6a8067291ae5eb45f
+  restaurada: 6 reservas, 18 eventos, md5=73c6c11db54786a6a8067291ae5eb45f
+  RESTAURACIÓN OK

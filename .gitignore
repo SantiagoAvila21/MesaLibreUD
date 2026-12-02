@@ -40,3 +40,7 @@ htmlcov/
 
 # Estado local del despliegue AWS (IDs de recursos, IPs)
 deploy/aws/.estado.env
+
+# Respaldos de la base (ops/respaldo.sh): pueden contener datos personales
+respaldos/
+*.dump
