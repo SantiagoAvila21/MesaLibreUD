@@ -5,10 +5,47 @@
 | Campo | Valor |
 |---|---|
 | Herramienta | **Claude Code** (Anthropic), modelo Claude Opus 5.5, como extensión de VS Code con acceso al repositorio y a una terminal local |
-| Periodo | 1–2 de diciembre de 2026 (Fases 0 a 6) |
-| Uso | Asistente de implementación. Propuso y escribió código, pruebas, scripts de despliegue y operación, y borradores de documentación. Ejecutó comandos locales y contra el sandbox de AWS con las credenciales que le entregó el equipo |
-| Quién decidió | **El equipo**: reglas de negocio 7.3, alternativa A, DRF + drf-spectacular, EC2 nueva desde cero, flujo de Git con un PR por fase, licencia y criterios de evaluación. La IA presentó opciones y recomendaciones; las decisiones están registradas en los ADR |
+| Periodo | 1–2 de diciembre de 2026 (Fases 0 a 6), sobre el código que el equipo ya había construido |
+| Uso principal | Plantear, estructurar y automatizar las **capas de ingeniería de operación e infraestructura**: CI/CD, despliegue en AWS Academy, escalamiento, observabilidad, operación y seguridad. Sobre el código existente: **verificar y contrastar** las decisiones del equipo frente a los requisitos y ampliar el dominio, la API y las pruebas |
+| Quién decidió | **El equipo**: las decisiones de negocio y de arquitectura (reserva por turno con lista de espera, alternativa A de reasignación en la misma transacción, reglas 7.3, Django + PostgreSQL + Nginx + Docker Compose en EC2, DRF + drf-spectacular, flujo de Git con un PR por fase, licencia y criterios de evaluación). La IA las contrastó con el enunciado y presentó observaciones y opciones; las decisiones están registradas en los ADR |
 | Quién integró | **El equipo**: revisó cada rama, hizo `push`, abrió los PR, comprobó el CI y fusionó. La IA nunca hizo `push` ni fusionó en `main` |
+
+### 1.1 Punto de partida construido por el equipo (antes de usar la IA)
+
+Estado del repositorio en el commit `46852eb`, antes de la primera sesión con
+Claude Code:
+
+| Área | Qué ya existía (hecho por el equipo) |
+|---|---|
+| Arquitectura | Decisión de reasignar en la misma transacción bajo bloqueo del turno, modelo de datos e invariante, borrador del ADR 0001 (`ADR_0001_Reasignacion_de_cupos.docx`, v0.1) |
+| Frontend | Plantillas web por rol en `templates/`: estudiante (panel, detalle de la reserva), personal (turnos, tablero), inicio de sesión y personalización del admin |
+| Backend | Django con `reservas/models.py` (turnos, reservas, entregas, bitácora `EventoReserva`, índice único parcial), `reservas/services.py` (solicitar, cancelar con reasignación bajo `SELECT … FOR UPDATE`, retiro idempotente), vistas HTML, admin y comandos de datos demo y de ensayo |
+| Nginx | `nginx/nginx.conf` como balanceador delante de las réplicas de `web` |
+| Contenedores y despliegue | `Dockerfile`, `docker-compose.yml` (db, migrate, web, nginx, con `--scale web=2`) y `deploy/deploy.sh` con lectura de SSM; un despliegue manual previo en EC2 |
+| Pruebas | 17 pruebas iniciales: unitarias del dominio, integración del caso de la ficha y vistas web |
+
+### 1.2 Dónde aportó Claude Code
+
+**Aporte principal: capas de operación e infraestructura**, planteadas,
+estructuradas y automatizadas con la herramienta:
+
+| Área | Qué se construyó | Dónde |
+|---|---|---|
+| CI/CD | Workflows de GitHub Actions: Gitleaks, Ruff, Bandit, pip-audit, pruebas con PostgreSQL y cobertura, ficha por HTTP, imagen, Trivy, SBOM CycloneDX y publicación en GHCR con digest; despliegue manual por workflow | `.github/workflows/` |
+| Despliegue automatizado en AWS Academy | Aprovisionamiento idempotente, despliegue de una copia limpia del commit, secretos en SSM Parameter Store entregados por stdin, *hardening* (IMDSv2, EBS cifrado, imagen sin root ni pip, TLS, cabeceras), verificación y retiro de recursos | `deploy/aws/*.sh`, `deploy/deploy.sh`, `docker-compose.prod.yml`, `nginx/nginx.prod.conf` |
+| Escalamiento y rendimiento | Escenario k6 de modelo abierto, comparación de 1 frente a 2 réplicas, medición de CPU y latencias, verificación de la invariante en el historial | `carga/`, `reservas/invariante.py`, `docs/escalamiento/` |
+| Observabilidad, operación y seguridad | Logs JSON con `X-Request-ID`, degradación controlada con `503`, experimentos de fallo controlado, SLI y alerta, respaldo con restauración verificada, modelo STRIDE y triage de Trivy | `mesalibre/observabilidad.py`, `ops/`, `docs/operacion/`, `docs/seguridad/` |
+
+**Sobre el código base existente** (frontend, backend, Nginx, Docker y pruebas
+previas), la IA actuó sobre todo de estas formas:
+- verificó las decisiones del equipo frente a los requisitos;
+- extendió las reglas de dominio de la sección 7.3 del ADR: cierre de turno con
+  `EXPIRADA`, cancelación solo por el titular, bloqueo de turnos iniciados;
+- expuso la API `/api/v1/` con su contrato OpenAPI;
+- amplió la suite de pruebas: concurrencia con hilos, contrato, arquitectura,
+  observabilidad y seguridad, hasta llegar a 83 casos;
+- pasó el ADR del borrador `.docx` a Markdown versionado, con diagramas como
+  código.
 
 Las líneas de coautoría automáticas se desactivaron por decisión del equipo:
 los commits salen a nombre de un integrante. **Este documento es la
@@ -45,8 +82,9 @@ detectó:
 
 ## 4. Experimento comparado: lo que la IA predijo frente a lo medido
 
-El ADR 0001 (borrador asistido) **predijo** resultados antes de medir, y la
-Fase 5a los contrastó ([§16](../adr/ADR_0001_reasignacion_de_cupos.md)):
+La decisión de arquitectura es del equipo (borrador 0.1). Al pasarla a la
+v1.0, la IA redactó la tabla de lo **previsto** antes de medir, y la Fase 5a
+lo contrastó ([§16](../adr/ADR_0001_reasignacion_de_cupos.md)):
 
 | Predicción asistida | Medido | ¿Acertó? |
 |---|---|---|
@@ -55,11 +93,18 @@ Fase 5a los contrastó ([§16](../adr/ADR_0001_reasignacion_de_cupos.md)):
 | 2 réplicas mejoran las lecturas (no las escrituras, por el bloqueo) | **No mejoró nada** (81,7 frente a 90,3 op/s): el límite era la CPU de la única EC2 | ❌ La predicción fue incorrecta; la medición la corrigió y el ADR se actualizó |
 | El bloqueo por turno sería el cuello de botella de las escrituras | Las escrituras no fueron más lentas que las lecturas | ❌ Corregido con datos |
 
-Conclusión del equipo: la IA aceleró la implementación y la redacción, pero
-sus afirmaciones sobre rendimiento y sobre detalles externos (versiones,
-permisos del sandbox) **necesitaron verificación** en todos los casos. La
-evidencia medida, y no la propuesta, es lo que sostiene cada conclusión del
-proyecto.
+Conclusión del equipo:
+- La arquitectura, el frontend, el backend base, Nginx, Docker y las primeras
+  pruebas ya estaban construidos por el equipo.
+- La IA aportó sobre todo en dos frentes: verificar esas decisiones frente a
+  los requisitos, y construir las capas de CI/CD, despliegue en AWS,
+  escalamiento, observabilidad, operación y seguridad.
+- En esas capas, sus afirmaciones sobre rendimiento y sobre detalles externos
+  (versiones, permisos del sandbox) **necesitaron verificación** en todos los
+  casos.
+
+Lo que sostiene cada conclusión del proyecto es la evidencia medida, no la
+propuesta.
 
 ## 5. Comprensión demostrada
 
