@@ -9,6 +9,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Parches de seguridad de Debian publicados después de la imagen base (Trivy
+# los reporta como "fixed"; p. ej. libzstd1 CVE-2026-124851 en la Fase 5b).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 # Usuario sin privilegios para ejecutar la aplicación.
 RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 
