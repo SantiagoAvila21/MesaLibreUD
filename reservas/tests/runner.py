@@ -192,7 +192,10 @@ class RunnerConInforme(DiscoverRunner):
                 return f"**{c['estado']}**: {celda(c['detalle'])}"
             if not c["obtenido"]:
                 return "Igual al esperado"
-            return "; ".join(f"{k}={celda(v)}" for k, v in c["obtenido"].items())
+            return "; ".join(
+                f"{k}={celda(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, default=str))}"
+                for k, v in c["obtenido"].items()
+            )
 
         md = [
             "# Informe de ejecución de pruebas",
