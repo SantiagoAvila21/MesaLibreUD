@@ -5,13 +5,14 @@
 | Estado | **Aceptado** (v1.0) — sustituye al borrador 0.1 (`ADR_0001_Reasignacion_de_cupos.docx`) |
 | Fecha | 2 de diciembre de 2026 (borrador 0.1: 1 de diciembre de 2026) |
 | Proyecto | Proyecto 5 · Grupo 5 · Reservas de almuerzos en el comedor universitario · Informática I |
-| Autor | Santiago Avila Gomez |
+| Autores | Santiago Avila Gomez · Santiago Sánchez Moya |
 | Docente | Esteban Hernández, PhD |
 | Decisión | **Alternativa A**: reasignar el cupo en la **misma transacción** que la cancelación |
 | ADR relacionados | [ADR 0002 — API REST con DRF y OpenAPI](ADR_0002_api_rest_drf_openapi.md) |
 
 **Cambios frente al borrador 0.1**
 
+- Se corrige el equipo: dos integrantes (el borrador indicaba uno).
 - Las cuatro reglas de la sección 7.3 pasan de "por confirmar" a **confirmadas** (ver §7.3).
 - Se define el **contrato de la API** `/api/v1/` (§10). El borrador mostraba
   `POST /api/reservas/{id}/cancelar`, una ruta que no existía en el código.
@@ -64,7 +65,8 @@ sin una tabla propia.
 
 ## 3. Restricciones
 
-- **Equipo:** un solo desarrollador. Cada decisión debe ser simple de
+- **Equipo:** dos integrantes (Santiago Avila Gomez y Santiago Sánchez Moya)
+  con tiempo acotado. Cada decisión debe ser simple de
   implementar, operar y defender.
 - **Infraestructura:** sandbox de AWS Academy (Learner Lab). Las sesiones duran
   unas 3 horas, cada sandbox nuevo empieza vacío, el presupuesto es acotado y no
@@ -123,7 +125,7 @@ misma transacción, bajo el bloqueo del turno.
 - **Responde las tres preguntas del enunciado sin mecanismos adicionales:**
   estados siempre coherentes, orden FIFO con desempate bajo bloqueo y
   reintentos sin efecto.
-- **Menor costo y riesgo operativo** para un solo desarrollador: sin cola,
+- **Menor costo y riesgo operativo** para un equipo de dos personas: sin cola,
   worker ni monitoreo extra.
 
 ### 5.2 Cómo se mide la decisión
@@ -582,7 +584,7 @@ verifica con `$upstream_addr` en el log de acceso.
 
 Kubernetes no está justificado. La solución cabe en un nodo. El Learner Lab no
 permite crear los roles IAM que EKS necesita, y su costo y el tiempo de
-operación superan el presupuesto y el equipo de una persona. Docker Compose
+operación superan el presupuesto y la capacidad de un equipo de dos personas. Docker Compose
 cubre lo que se necesita: varias réplicas con `--scale`, reinicio de
 contenedores, volúmenes persistentes y healthchecks.
 
