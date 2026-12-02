@@ -1,0 +1,159 @@
+# Integración continua (ADR 0001 §9.5): análisis estático, dependencias,
+# pruebas con PostgreSQL, integración HTTP, imagen Docker, escaneo y SBOM.
+# En `main` además publica la imagen en GHCR (ghcr.io/<owner>/<repo>).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  calidad:
+    name: Análisis estático y dependencias
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff (estilo, errores y reglas de seguridad)
+        run: ruff check . --output-format=github
+      - name: Bandit (análisis de seguridad del código)
+        run: bandit -r reservas mesalibre -x reservas/tests,reservas/migrations -ll
+      - name: pip-audit (vulnerabilidades conocidas en dependencias)
+        run: pip-audit -r requirements.txt --progress-spinner off
+
+  pruebas:
+    name: Pruebas (PostgreSQL 16)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mesalibre
+          POSTGRES_USER: mesalibre
+          POSTGRES_PASSWORD: mesalibre
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mesalibre" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: mesalibre
+      POSTGRES_USER: mesalibre
+      POSTGRES_PASSWORD: mesalibre
+      DJANGO_SECRET_KEY: ci-${{ github.run_id }}-${{ github.run_attempt }}-clave-solo-para-pruebas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Comprobaciones de Django
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          DJANGO_DEBUG=false DJANGO_HTTPS=true python manage.py check --deploy --fail-level ERROR
+      - name: Contrato OpenAPI al día
+        run: |
+          python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
+          diff -u docs/api/openapi.yaml /tmp/openapi.yaml
+      - name: Suite de pruebas con cobertura e informe
+        run: |
+          coverage run manage.py test reservas --noinput --informe reporte-pruebas
+          coverage report --fail-under=90
+          coverage xml -o reporte-pruebas/coverage.xml
+      - name: Integración HTTP (ficha en BD migrada y BD limpia)
+        run: python scripts/integracion_ficha.py --salida /tmp/evidencia-integracion
+      - name: Publicar reportes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-pruebas-${{ github.sha }}
+          path: |
+            reporte-pruebas/
+            /tmp/evidencia-integracion/
+
+  imagen:
+    name: Imagen Docker, escaneo y SBOM
+    needs: [calidad, pruebas]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nombre de la imagen (GHCR exige minúsculas)
+        run: echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGEN }}:sha-${{ github.sha }}
+          build-args: GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy — vulnerabilidades altas y críticas (informativo)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:sha-${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "0"
+      - name: Trivy — falla si hay vulnerabilidades críticas corregibles
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:sha-${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: SBOM de la imagen (CycloneDX)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:sha-${{ github.sha }}
+          format: cyclonedx
+          output: sbom-imagen.cdx.json
+      - name: Publicar SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.sha }}
+          path: sbom-imagen.cdx.json
+      - name: Iniciar sesión en GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar imagen en GHCR (solo main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGEN }}:sha-${{ github.sha }}
+            ${{ env.IMAGEN }}:latest
+          build-args: GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
