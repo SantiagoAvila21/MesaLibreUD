@@ -1,0 +1,12 @@
+[run]
+source = reservas, mesalibre
+omit =
+    */migrations/*
+    reservas/tests/*
+    mesalibre/asgi.py
+    mesalibre/wsgi.py
+concurrency = thread
+
+[report]
+show_missing = True
+skip_covered = False
