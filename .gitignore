@@ -31,3 +31,8 @@ postgres_data/
 
 # Llaves SSH (secretos)
 *.pem
+
+# Cobertura de pruebas
+.coverage
+.coverage.*
+htmlcov/

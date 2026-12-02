@@ -144,17 +144,25 @@ Usuarios demo (los crea `crear_datos_demo`):
 
 ## Pruebas
 
+Plan, trazabilidad requisito → caso y criterios de aceptación:
+**[docs/pruebas/PLAN_DE_PRUEBAS.md](docs/pruebas/PLAN_DE_PRUEBAS.md)**.
+
+| Reporte versionado | Contenido |
+|---|---|
+| [Informe de ejecución](docs/pruebas/reportes/INFORME_PRUEBAS.md) | Cada caso con requisito, entrada, esperado, **obtenido** y commit evaluado |
+| [Cobertura](docs/pruebas/reportes/COBERTURA.md) | Cobertura de líneas por archivo |
+| [Ficha por HTTP (BD migrada y limpia)](docs/pruebas/evidencias/integracion/RESUMEN.md) | Peticiones/respuestas HTTP, consulta SQL y comparación |
+
 ```bash
-.venv/bin/python manage.py test reservas
+pip install -r requirements-dev.txt               # incluye coverage
+python manage.py test reservas                    # 65 casos (requiere PostgreSQL)
+python scripts/integracion_ficha.py               # ficha por HTTP en BD migrada y BD limpia
+python scripts/generar_reportes_pruebas.py        # todo lo anterior + regenera los reportes
 ```
 
-Cubren (ADR 0001, sección 11.1):
-
-- **Unitarias**: confirmación con/sin cupo, promoción al primero, desempate por
-  `id`, cancelación con lista vacía, cancelar dos veces, retirar dos veces,
-  solicitud duplicada rechazada, turno cerrado, invariante.
-- **Integración**: la ficha Ana/Bruno/Camila (turno de 2 cupos) y el flujo por
-  la API/vistas (incluye control de acceso por rol).
+Niveles: unitarias por regla (U01–U30), integración y concurrencia real con
+hilos (I01–I10), API funcional (A01–A11), contrato OpenAPI estricto (C01–C05)
+y vistas web (W01–W09).
 
 ## Ensayo de escalamiento
 

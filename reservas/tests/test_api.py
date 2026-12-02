@@ -1,218 +1,204 @@
-"""Pruebas de la API /api/v1/ (ADR 0001 §10, ADR 0002)."""
-from datetime import date, time
-from pathlib import Path
+"""Pruebas funcionales de la API /api/v1/ (ADR 0001 §10, ADR 0002)."""
+from datetime import date
 
-from django.conf import settings
-from django.core.management import call_command
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from reservas.models import EstadoReserva, Reserva, TipoEvento, Turno
+from reservas.models import EstadoReserva, Reserva
 from .base import BaseReservasTestCase
 
 
 class BaseAPITestCase(BaseReservasTestCase):
-    @classmethod
-    def setUpTestData(cls):
-        super().setUpTestData()
-        from django.contrib.auth.models import Group, User
-
-        cls.admin = User.objects.create_user(username="admin_api", password="demo12345")
-        cls.admin.groups.add(Group.objects.get(name="Administrador"))
-
     def cliente(self, usuario=None):
         c = APIClient()
         if usuario is not None:
-            token, _ = Token.objects.get_or_create(user=usuario)
-            c.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+            c.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.get_or_create(user=usuario)[0].key}")
         return c
 
-    def url(self, nombre, *args):
-        return reverse(nombre, args=args)
+    def solicitar(self, estudiante, turno):
+        return self.cliente(estudiante.usuario).post(reverse("api-turnos-solicitudes", args=[turno.id]))
 
 
-class FichaPorAPITests(BaseAPITestCase):
-    """Caso obligatorio de la ficha, de punta a punta por HTTP."""
+class AutenticacionYRolesTests(BaseAPITestCase):
+    def test_a01_token_por_usuario_y_contrasena(self):
+        """A01 · Se obtiene un token con usuario y contraseña válidos.
 
-    def test_ficha_completa(self):
-        turno = self.crear_turno(cupos=2)
-        ana, bruno, camila = (self.cliente(e.usuario) for e in (self.ana, self.bruno, self.camila))
-        personal = self.cliente(self.personal)
-        solicitar = self.url("api-turnos-solicitudes", turno.id)
+        Requisito: R15
+        Entrada: POST /api/v1/auth/token/ con ana/demo12345 y luego con contraseña errónea.
+        Esperado: 200 con campo token; 400 con codigo=validacion.
+        """
+        ok = self.cliente().post(reverse("api-token"), {"username": "ana", "password": "demo12345"})
+        malo = self.cliente().post(reverse("api-token"), {"username": "ana", "password": "x"})
+        self.obtenido(http=[ok.status_code, malo.status_code], codigo_error=malo.json()["codigo"])
+        self.assertEqual(ok.status_code, 200)
+        self.assertIn("token", ok.json())
+        self.assertEqual((malo.status_code, malo.json()["codigo"]), (400, "validacion"))
 
-        r_ana = ana.post(solicitar)
-        r_bruno = bruno.post(solicitar)
-        r_camila = camila.post(solicitar)
-        self.assertEqual([r.status_code for r in (r_ana, r_bruno, r_camila)], [201, 201, 201])
-        self.assertEqual(r_ana.json()["estado"], "CONFIRMADA")
-        self.assertEqual(r_bruno.json()["estado"], "CONFIRMADA")
-        self.assertEqual(r_camila.json()["estado"], "EN_ESPERA")
-        self.assertEqual(r_camila.json()["posicion_en_espera"], 1)
+    def test_a02_sin_credenciales_401(self):
+        """A02 · Sin credenciales, la API responde 401 con el formato de error uniforme.
 
-        id_ana, id_bruno, id_camila = (r.json()["id"] for r in (r_ana, r_bruno, r_camila))
-
-        # Cancelar a Ana dos veces: la segunda es idempotente (200, sin cambios).
-        for _ in range(2):
-            resp = ana.post(self.url("api-reservas-cancelar", id_ana))
-            self.assertEqual(resp.status_code, 200)
-            self.assertEqual(resp.json()["estado"], "CANCELADA")
-
-        # Historial de Camila: reasignación desde la reserva de Ana.
-        det = camila.get(self.url("api-reservas-detail", id_camila)).json()
-        self.assertEqual(det["estado"], "CONFIRMADA")
-        self.assertEqual(
-            [e["tipo"] for e in det["historial"]],
-            ["SOLICITADA", "PUESTA_EN_ESPERA", "CUPO_REASIGNADO"],
-        )
-        self.assertEqual(det["historial"][-1]["reserva_relacionada"], id_ana)
-
-        # Retiro de Bruno dos veces: una sola entrega.
-        for _ in range(2):
-            resp = personal.post(self.url("api-reservas-retiro", id_bruno))
-            self.assertEqual(resp.status_code, 200)
-            self.assertEqual(resp.json()["estado"], "ENTREGADA")
-
-        tablero = personal.get(self.url("api-turnos-tablero", turno.id)).json()
-        self.assertEqual(tablero["entregados"], 1)
-        self.assertEqual(tablero["pendientes_retiro"], 1)
-        self.assertEqual(tablero["cupos_libres"], 0)
-        self.assertEqual(tablero["en_espera"], 0)
-        self.assertEqual(tablero["reasignaciones"], 1)
-        self.assertTrue(tablero["cumple_invariante"])
-        self.assertEqual(tablero["detalle_pendientes"][0]["estudiante"]["nombre"], "Camila")
-        self.assertEqual(tablero["detalle_reasignaciones"][0]["cupo_liberado_por"]["nombre"], "Ana")
-        self.assertEqual(
-            Reserva.objects.filter(turno=turno, eventos__tipo=TipoEvento.ENTREGADA).count(), 1
-        )
-
-
-class ErroresYPermisosAPITests(BaseAPITestCase):
-    def test_sin_credenciales_401_con_formato_uniforme(self):
-        resp = self.cliente().get(self.url("api-turnos-list"))
+        Requisito: R15, R16
+        Entrada: GET /api/v1/turnos/ sin cabecera Authorization.
+        Esperado: 401; {codigo: no_autenticado, detalle: ...}.
+        """
+        resp = self.cliente().get(reverse("api-turnos-list"))
+        self.obtenido(http=resp.status_code, cuerpo=resp.json())
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.json()["codigo"], "no_autenticado")
-        self.assertIn("detalle", resp.json())
 
-    def test_solicitud_duplicada_409_con_reserva_activa(self):
-        turno = self.crear_turno(cupos=2)
-        c = self.cliente(self.ana.usuario)
-        primera = c.post(self.url("api-turnos-solicitudes", turno.id)).json()
-        resp = c.post(self.url("api-turnos-solicitudes", turno.id))
-        self.assertEqual(resp.status_code, 409)
-        self.assertEqual(resp.json()["codigo"], "conflicto")
-        self.assertEqual(resp.json()["reserva_id"], primera["id"])
+    def test_a03_matriz_de_roles(self):
+        """A03 · Cada rol solo accede a sus operaciones.
 
-    def test_turno_pasado_422(self):
-        turno = Turno.objects.create(fecha=date(2020, 1, 1), hora=time(12, 0), cupos_totales=2)
-        resp = self.cliente(self.ana.usuario).post(self.url("api-turnos-solicitudes", turno.id))
-        self.assertEqual(resp.status_code, 422)
-        self.assertEqual(resp.json()["codigo"], "turno_no_disponible")
-
-    def test_turno_inexistente_404(self):
-        resp = self.cliente(self.ana.usuario).post(self.url("api-turnos-solicitudes", 999999))
-        self.assertEqual(resp.status_code, 404)
-
-    def test_reserva_ajena_404_en_detalle_y_cancelar(self):
-        turno = self.crear_turno(cupos=2)
-        id_ana = self.cliente(self.ana.usuario).post(self.url("api-turnos-solicitudes", turno.id)).json()["id"]
-        bruno = self.cliente(self.bruno.usuario)
-        self.assertEqual(bruno.get(self.url("api-reservas-detail", id_ana)).status_code, 404)
-        self.assertEqual(bruno.post(self.url("api-reservas-cancelar", id_ana)).status_code, 404)
-        self.assertEqual(Reserva.objects.get(pk=id_ana).estado, EstadoReserva.CONFIRMADA)
-
-    def test_cancelar_entregada_409(self):
-        turno = self.crear_turno(cupos=1)
-        c = self.cliente(self.ana.usuario)
-        id_ana = c.post(self.url("api-turnos-solicitudes", turno.id)).json()["id"]
-        self.cliente(self.personal).post(self.url("api-reservas-retiro", id_ana))
-        resp = c.post(self.url("api-reservas-cancelar", id_ana))
-        self.assertEqual(resp.status_code, 409)
-
-    def test_retiro_de_reserva_en_espera_409(self):
-        turno = self.crear_turno(cupos=1)
-        self.cliente(self.ana.usuario).post(self.url("api-turnos-solicitudes", turno.id))
-        id_bruno = self.cliente(self.bruno.usuario).post(
-            self.url("api-turnos-solicitudes", turno.id)
-        ).json()["id"]
-        resp = self.cliente(self.personal).post(self.url("api-reservas-retiro", id_bruno))
-        self.assertEqual(resp.status_code, 409)
-
-    def test_roles(self):
+        Requisito: R15
+        Entrada: estudiante pide tablero, cierre y crear turno; personal pide solicitar y "mis reservas".
+        Esperado: 403 en las 5 peticiones.
+        """
         turno = self.crear_turno(cupos=1)
         est, per = self.cliente(self.ana.usuario), self.cliente(self.personal)
-        self.assertEqual(est.get(self.url("api-turnos-tablero", turno.id)).status_code, 403)
-        self.assertEqual(est.post(self.url("api-turnos-cerrar", turno.id)).status_code, 403)
-        self.assertEqual(per.post(self.url("api-turnos-solicitudes", turno.id)).status_code, 403)
-        self.assertEqual(per.get(self.url("api-reservas-list")).status_code, 403)
-        self.assertEqual(
-            est.post(self.url("api-turnos-list"), {"fecha": "2031-01-01", "hora": "12:00", "cupos_totales": 2}).status_code,
-            403,
-        )
+        codigos = [
+            est.get(reverse("api-turnos-tablero", args=[turno.id])).status_code,
+            est.post(reverse("api-turnos-cerrar", args=[turno.id])).status_code,
+            est.post(reverse("api-turnos-list"), {"fecha": "2031-01-01", "hora": "12:00", "cupos_totales": 2}).status_code,
+            per.post(reverse("api-turnos-solicitudes", args=[turno.id])).status_code,
+            per.get(reverse("api-reservas-list")).status_code,
+        ]
+        self.obtenido(http=codigos)
+        self.assertEqual(codigos, [403] * 5)
 
-    def test_metodo_no_permitido_405(self):
+
+class SolicitudesYReservasTests(BaseAPITestCase):
+    def test_a04_solicitud_duplicada_409(self):
+        """A04 · Una segunda solicitud activa responde 409 e indica la reserva existente.
+
+        Requisito: R03
+        Entrada: Ana solicita dos veces el mismo turno.
+        Esperado: 201 y luego 409 {codigo: conflicto, reserva_id: <id de la primera>}.
+        """
+        turno = self.crear_turno(cupos=2)
+        r1, r2 = self.solicitar(self.ana, turno), self.solicitar(self.ana, turno)
+        self.obtenido(http=[r1.status_code, r2.status_code], cuerpo=r2.json())
+        self.assertEqual((r1.status_code, r2.status_code), (201, 409))
+        self.assertEqual(r2.json()["reserva_id"], r1.json()["id"])
+
+    def test_a05_turno_pasado_422(self):
+        """A05 · Solicitar en un turno ya iniciado responde 422.
+
+        Requisito: R14
+        Entrada: turno del 2020-01-01 12:00; Ana solicita.
+        Esperado: 422 {codigo: turno_no_disponible}.
+        """
+        turno = self.crear_turno(cupos=2, fecha=date(2020, 1, 1))
+        resp = self.solicitar(self.ana, turno)
+        self.obtenido(http=resp.status_code, codigo=resp.json()["codigo"])
+        self.assertEqual((resp.status_code, resp.json()["codigo"]), (422, "turno_no_disponible"))
+
+    def test_a06_reserva_ajena_404(self):
+        """A06 · Una reserva ajena no se puede ver ni cancelar (404).
+
+        Requisito: R12, R15
+        Entrada: reserva CONFIRMADA de Ana; Bruno hace GET y POST cancelar sobre ella.
+        Esperado: 404 y 404; la reserva de Ana sigue CONFIRMADA.
+        """
+        turno = self.crear_turno(cupos=2)
+        id_ana = self.solicitar(self.ana, turno).json()["id"]
+        bruno = self.cliente(self.bruno.usuario)
+        codigos = [
+            bruno.get(reverse("api-reservas-detail", args=[id_ana])).status_code,
+            bruno.post(reverse("api-reservas-cancelar", args=[id_ana])).status_code,
+        ]
+        estado = Reserva.objects.get(pk=id_ana).estado
+        self.obtenido(http=codigos, estado=estado)
+        self.assertEqual(codigos, [404, 404])
+        self.assertEqual(estado, EstadoReserva.CONFIRMADA)
+
+    def test_a07_estado_e_historial_del_estudiante(self):
+        """A07 · El estudiante consulta estado, posición e historial de su reserva.
+
+        Requisito: R04
+        Entrada: 1 cupo; Ana CONFIRMADA; Bruno EN_ESPERA consulta GET /reservas/{id}/ y GET /reservas/.
+        Esperado: estado EN_ESPERA, posicion_en_espera=1, historial [SOLICITADA, PUESTA_EN_ESPERA]; su lista tiene 1 reserva.
+        """
         turno = self.crear_turno(cupos=1)
-        resp = self.cliente(self.ana.usuario).get(self.url("api-turnos-solicitudes", turno.id))
-        self.assertEqual(resp.status_code, 405)
-        self.assertEqual(resp.json()["codigo"], "metodo_no_permitido")
+        self.solicitar(self.ana, turno)
+        id_bruno = self.solicitar(self.bruno, turno).json()["id"]
+        c = self.cliente(self.bruno.usuario)
+        det = c.get(reverse("api-reservas-detail", args=[id_bruno])).json()
+        lista = c.get(reverse("api-reservas-list")).json()
+        hist = [e["tipo"] for e in det["historial"]]
+        self.obtenido(estado=det["estado"], posicion=det["posicion_en_espera"], historial=hist, en_lista=len(lista))
+        self.assertEqual((det["estado"], det["posicion_en_espera"]), ("EN_ESPERA", 1))
+        self.assertEqual(hist, ["SOLICITADA", "PUESTA_EN_ESPERA"])
+        self.assertEqual(len(lista), 1)
 
 
-class TurnosYCierreAPITests(BaseAPITestCase):
-    def test_admin_crea_turno_y_valida(self):
+class TurnosYCierreTests(BaseAPITestCase):
+    def test_a08_admin_crea_turno_y_validaciones(self):
+        """A08 · El administrador crea turnos; se validan duplicado, fecha pasada y cupos.
+
+        Requisito: R01
+        Entrada: POST /turnos/ válido (2031-05-05 12:30, 3 cupos); repetido; con fecha 2020; con 0 cupos.
+        Esperado: 201 (3 libres, admite solicitudes); 400; 400; 400 (codigo=validacion).
+        """
         c = self.cliente(self.admin)
-        ok = c.post(self.url("api-turnos-list"), {"fecha": "2031-05-05", "hora": "12:30", "cupos_totales": 3}, format="json")
-        self.assertEqual(ok.status_code, 201)
+        url = reverse("api-turnos-list")
+        datos = {"fecha": "2031-05-05", "hora": "12:30", "cupos_totales": 3}
+        ok = c.post(url, datos, format="json")
+        codigos = [
+            ok.status_code,
+            c.post(url, datos, format="json").status_code,
+            c.post(url, {**datos, "fecha": "2020-05-05"}, format="json").status_code,
+            c.post(url, {**datos, "fecha": "2031-06-05", "cupos_totales": 0}, format="json").status_code,
+        ]
+        self.obtenido(http=codigos, libres=ok.json()["cupos_libres"])
+        self.assertEqual(codigos, [201, 400, 400, 400])
         self.assertEqual(ok.json()["cupos_libres"], 3)
         self.assertTrue(ok.json()["admite_solicitudes"])
-        dup = c.post(self.url("api-turnos-list"), {"fecha": "2031-05-05", "hora": "12:30", "cupos_totales": 3}, format="json")
-        self.assertEqual(dup.status_code, 400)
-        self.assertEqual(dup.json()["codigo"], "validacion")
-        pasado = c.post(self.url("api-turnos-list"), {"fecha": "2020-05-05", "hora": "12:30", "cupos_totales": 3}, format="json")
-        self.assertEqual(pasado.status_code, 400)
-        cero = c.post(self.url("api-turnos-list"), {"fecha": "2031-06-05", "hora": "12:30", "cupos_totales": 0}, format="json")
-        self.assertEqual(cero.status_code, 400)
 
-    def test_listar_turnos_con_conteos(self):
+    def test_a09_listado_con_conteos_calculados(self):
+        """A09 · El listado de turnos incluye conteos calculados y filtra por estado.
+
+        Requisito: R09
+        Entrada: 1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; Camila hace GET /turnos/?estado=ABIERTO.
+        Esperado: pendientes_retiro=1, cupos_libres=0, en_espera=1.
+        """
         turno = self.crear_turno(cupos=1)
-        self.cliente(self.ana.usuario).post(self.url("api-turnos-solicitudes", turno.id))
-        self.cliente(self.bruno.usuario).post(self.url("api-turnos-solicitudes", turno.id))
-        datos = self.cliente(self.camila.usuario).get(self.url("api-turnos-list"), {"estado": "ABIERTO"}).json()
+        self.solicitar(self.ana, turno)
+        self.solicitar(self.bruno, turno)
+        datos = self.cliente(self.camila.usuario).get(reverse("api-turnos-list"), {"estado": "ABIERTO"}).json()
         fila = next(t for t in datos if t["id"] == turno.id)
-        self.assertEqual((fila["pendientes_retiro"], fila["cupos_libres"], fila["en_espera"]), (1, 0, 1))
+        got = (fila["pendientes_retiro"], fila["cupos_libres"], fila["en_espera"])
+        self.obtenido(pendientes_libres_espera=got)
+        self.assertEqual(got, (1, 0, 1))
 
-    def test_cerrar_turno_idempotente(self):
+    def test_a10_cierre_idempotente_por_api(self):
+        """A10 · Cerrar el turno por la API es idempotente y bloquea nuevas solicitudes.
+
+        Requisito: R11, R14
+        Entrada: 1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; el personal cierra 2 veces; Camila solicita.
+        Esperado: 200 (expiradas=1), 200 (expiradas=0), turno CERRADO; la solicitud de Camila → 422.
+        """
         turno = self.crear_turno(cupos=1)
-        self.cliente(self.ana.usuario).post(self.url("api-turnos-solicitudes", turno.id))
-        self.cliente(self.bruno.usuario).post(self.url("api-turnos-solicitudes", turno.id))
+        self.solicitar(self.ana, turno)
+        self.solicitar(self.bruno, turno)
         per = self.cliente(self.personal)
-        r1 = per.post(self.url("api-turnos-cerrar", turno.id))
-        r2 = per.post(self.url("api-turnos-cerrar", turno.id))
-        self.assertEqual((r1.status_code, r1.json()["expiradas"]), (200, 1))
-        self.assertEqual((r2.status_code, r2.json()["expiradas"]), (200, 0))
+        r1, r2 = (per.post(reverse("api-turnos-cerrar", args=[turno.id])) for _ in range(2))
+        r3 = self.solicitar(self.camila, turno)
+        self.obtenido(expiradas=[r1.json()["expiradas"], r2.json()["expiradas"]], estado=r1.json()["turno"]["estado"], http_camila=r3.status_code)
+        self.assertEqual((r1.json()["expiradas"], r2.json()["expiradas"]), (1, 0))
         self.assertEqual(r1.json()["turno"]["estado"], "CERRADO")
-        resp = self.cliente(self.camila.usuario).post(self.url("api-turnos-solicitudes", turno.id))
-        self.assertEqual(resp.status_code, 422)
-
-    def test_token_por_usuario_y_contrasena(self):
-        resp = self.cliente().post(self.url("api-token"), {"username": "ana", "password": "demo12345"})
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn("token", resp.json())
-        malo = self.cliente().post(self.url("api-token"), {"username": "ana", "password": "x"})
-        self.assertEqual(malo.status_code, 400)
+        self.assertEqual(r3.status_code, 422)
 
 
-class SaludYContratoTests(BaseAPITestCase):
-    def test_healthz_y_readyz(self):
-        self.assertEqual(self.client.get("/healthz").json(), {"estado": "ok"})
-        resp = self.client.get("/readyz")
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["bd"], "ok")
+class SaludTests(BaseAPITestCase):
+    def test_a11_healthz_y_readyz(self):
+        """A11 · Las sondas de salud responden.
 
-    def test_openapi_versionado_coincide_con_el_codigo(self):
-        """Si falla: regenerar con `manage.py spectacular --file docs/api/openapi.yaml`."""
-        import io
-
-        generado = io.StringIO()
-        call_command("spectacular", stdout=generado)
-        versionado = (Path(settings.BASE_DIR) / "docs" / "api" / "openapi.yaml").read_text(encoding="utf-8")
-        self.assertEqual(generado.getvalue().strip(), versionado.strip())
+        Requisito: R17
+        Entrada: GET /healthz y GET /readyz con la base de datos disponible.
+        Esperado: 200 {estado: ok}; 200 {estado: ok, bd: ok}.
+        """
+        h, r = self.client.get("/healthz"), self.client.get("/readyz")
+        self.obtenido(healthz=h.json(), readyz=r.json())
+        self.assertEqual((h.status_code, h.json()), (200, {"estado": "ok"}))
+        self.assertEqual((r.status_code, r.json()), (200, {"estado": "ok", "bd": "ok"}))

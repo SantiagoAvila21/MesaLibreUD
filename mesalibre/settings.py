@@ -110,6 +110,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Runner con informe de ejecución opcional (--informe DIR). Ver docs/pruebas/.
+TEST_RUNNER = "reservas.tests.runner.RunnerConInforme"
+
 # --- API REST (ADR 0002) ---------------------------------------------------
 REST_FRAMEWORK = {
     # Token primero: sin credenciales la API responde 401 (no 403).

@@ -8,7 +8,9 @@ paths:
   /api/v1/auth/token/:
     post:
       operationId: auth_token_create
-      description: POST usuario/contraseña -> token. Limitado por tasa (scope `auth`).
+      description: 'Público. Devuelve el token para la cabecera `Authorization: Token
+        <token>`.'
+      summary: Obtener token de acceso
       tags:
       - auth
       requestBody:
@@ -23,16 +25,25 @@ paths:
             schema:
               $ref: '#/components/schemas/AuthTokenRequest'
         required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthToken'
+                $ref: '#/components/schemas/Token'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Credenciales inválidas o incompletas.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Demasiados intentos; reintentar más tarde.
   /api/v1/reservas/:
     get:
       operationId: reservas_list
@@ -71,8 +82,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este reserva.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - reservas
@@ -115,8 +126,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este reserva.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - reservas
@@ -164,8 +175,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este reserva.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - reservas
@@ -288,8 +299,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este turno.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - turnos
@@ -325,8 +336,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este turno.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - turnos
@@ -369,8 +380,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este turno.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - turnos
@@ -422,8 +433,8 @@ paths:
       - in: path
         name: id
         schema:
-          type: integer
-        description: Un valor de entero único que identifique este turno.
+          type: string
+          pattern: ^\d+$
         required: true
       tags:
       - turnos
@@ -457,14 +468,6 @@ paths:
           description: No existe o no pertenece al solicitante.
 components:
   schemas:
-    AuthToken:
-      type: object
-      properties:
-        token:
-          type: string
-          readOnly: true
-      required:
-      - token
     AuthTokenRequest:
       type: object
       properties:
@@ -561,6 +564,9 @@ components:
         reserva_relacionada:
           type: integer
           readOnly: true
+          nullable: true
+          description: 'En CUPO_REASIGNADO: la reserva cancelada que liberó el cupo;
+            null en los demás.'
       required:
       - ocurrido_en
       - reserva_relacionada
@@ -782,6 +788,14 @@ components:
         * `CUPO_REASIGNADO` - Cupo reasignado
         * `ENTREGADA` - Entregada
         * `EXPIRADA` - Expirada
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+          description: 'Usar como `Authorization: Token <token>`.'
+      required:
+      - token
     Turno:
       type: object
       properties:
