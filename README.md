@@ -191,21 +191,29 @@ Para el ensayo de 1 vs 2 réplicas:
 docker compose up -d --build --scale web=2
 ```
 
-## Despliegue en AWS Academy (pendiente de credenciales)
+## Despliegue en AWS Academy y CI/CD
 
-- Región `us-east-1`, una VPC con subred pública y un security group que abre
-  80/443 y limita el 22 a la IP del desarrollador.
-- Una **EC2** con Docker Compose + un **volumen EBS** para PostgreSQL.
-- Una segunda EC2 para el generador de carga (no compite por CPU con la app).
-- El **LabRole** se adjunta a las instancias por el perfil de instancia existente.
+Guía completa y reproducible: **[docs/DESPLIEGUE_AWS.md](docs/DESPLIEGUE_AWS.md)** ·
+evidencia: [docs/despliegue/EVIDENCIA_DESPLIEGUE.md](docs/despliegue/EVIDENCIA_DESPLIEGUE.md).
 
-### Secretos (ADR 0001, sección 10.3)
+- `us-east-1`, EC2 `t3.small` (Amazon Linux 2023, IMDSv2) con Docker Compose:
+  Nginx (TLS, 80→443) + Django/Gunicorn (1–2 réplicas) + PostgreSQL 16 en un
+  volumen EBS. Sin Kubernetes (ADR 0001 §12.4).
+- Secretos en **SSM Parameter Store** (SecureString), entregados a la instancia
+  en memoria por SSH; nada de secretos en la imagen ni en el repositorio.
 
-`AWS Secrets Manager` no está habilitado en el laboratorio. Orden de preferencia:
+```bash
+bash deploy/aws/aprovisionar.sh     # infraestructura (idempotente)
+bash deploy/aws/desplegar.sh        # copia limpia del commit + despliegue + verificación
+bash deploy/aws/verificar.sh        # evidencia saneada
+bash deploy/aws/retirar.sh          # retiro de todos los recursos, verificado
+```
 
-1. **SSM Parameter Store (`SecureString`)** — preferido, a verificar desde la EC2.
-2. **Docker secrets desde GitHub Secrets** — plan B.
-3. **Archivo `.env`** — último recurso.
+**CI/CD (GitHub Actions):** [`ci.yml`](.github/workflows/ci.yml) ejecuta ruff,
+bandit, pip-audit, las pruebas con PostgreSQL y cobertura, la integración HTTP,
+el build de la imagen, Trivy y el SBOM CycloneDX, y publica en GHCR desde `main`.
+[`deploy.yml`](.github/workflows/deploy.yml) despliega manualmente esa imagen
+en la EC2 y corre la ficha como prueba de humo.
 
 ## Pendientes del ADR (sección 12)
 
