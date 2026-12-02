@@ -1,0 +1,12 @@
+# Archivos que se ejecutan o montan en Linux (EC2, contenedores, CI):
+# siempre con fin de línea LF, aunque se clonen en Windows.
+*.sh             text eol=lf
+Dockerfile       text eol=lf
+*.yml            text eol=lf
+*.yaml           text eol=lf
+*.conf           text eol=lf
+*.env            text eol=lf
+*.sql            text eol=lf
+*.py             text eol=lf
+*.png            binary
+*.docx           binary

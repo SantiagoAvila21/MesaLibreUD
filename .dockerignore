@@ -1,10 +1,27 @@
+# Fuera del contexto de build (tamaño y superficie de ataque).
 .git
+.github
 .gitignore
+.gitattributes
 .venv
 venv
 __pycache__
 *.pyc
 .env
+*.env
+!.env.example
+*.pem
+.coverage
+.coverage.*
+htmlcov
 staticfiles
 postgres_data
+docs
+reservas/tests
+deploy/aws/.estado.env
 README.md
+CLAUDE.md
+PLAN_PROGRESO.md
+BITÁCORA.md
+BITACORA.md
+.claude
