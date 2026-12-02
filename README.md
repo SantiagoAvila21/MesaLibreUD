@@ -166,13 +166,22 @@ y vistas web (W01–W09).
 
 ## Ensayo de escalamiento
 
+Metodología: [docs/escalamiento/METODOLOGIA.md](docs/escalamiento/METODOLOGIA.md) ·
+resultados: **[docs/escalamiento/RESULTADOS.md](docs/escalamiento/RESULTADOS.md)**.
+
+- Objetivo: p95 < 300 ms en lecturas y escrituras, errores < 1 % y 0
+  violaciones de la invariante en el historial.
+- k6 desde una EC2 generadora aparte, con llegada a tasa constante y mezcla
+  80/20 de lectura/escritura; 2 niveles (40 y 110 op/s) × 2 capacidades (1 y 2
+  réplicas de `web` detrás de Nginx).
+
 ```bash
-.venv/bin/python manage.py ensayo_escalamiento --cupos 100 --solicitudes 500 --hilos 20
+bash deploy/aws/generador.sh       # EC2 con k6
+bash carga/ejecutar_ensayo.sh      # 4 ejecuciones + tabla de resultados
 ```
 
-Abre un turno y dispara solicitudes simultáneas midiendo solicitudes/s, latencia
-p95 y errores; al final verifica que la invariante se mantiene. El bloqueo por
-turno es el recurso limitante esperado (ADR 0001, sección 6.2).
+El comando `manage.py ensayo_escalamiento` sigue disponible como prueba rápida
+dentro del proceso (sin HTTP).
 
 ## Despliegue con Docker Compose
 
