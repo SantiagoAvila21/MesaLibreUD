@@ -1,0 +1,12 @@
+## Instalación del temporizador (versión e2e045880096)
+Created symlink /etc/systemd/system/timers.target.wants/mesalibre-alerta.timer → /etc/systemd/system/mesalibre-alerta.timer.
+NEXT LEFT LAST                        PASSED   UNIT                   ACTIVATES
+-    -    <fecha> 29ms ago mesalibre-alerta.timer mesalibre-alerta.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+
+## 1) Tráfico normal 40 s → evaluación manual
+(sin líneas = sin alerta) estado: success
+## 2) PostgreSQL detenido 40 s con tráfico → evaluación
+2026-12-02T22:12:01+0000 <host>.ec2.internal mesalibre-alerta[21488]: ALERTA SLO (97 peticiones): disponibilidad 58.763 % < 99.5 %

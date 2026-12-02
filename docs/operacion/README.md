@@ -9,13 +9,36 @@ Seguridad: [../seguridad/MODELO_AMENAZAS.md](../seguridad/MODELO_AMENAZAS.md).
 | SLI | Cómo se mide | SLO |
 |---|---|---|
 | **Disponibilidad** | % de peticiones (API y páginas, sin sondas ni estáticos) que no responden 5xx, según el log de Nginx | **≥ 99,5 %** mensual (≈ 3,6 h de presupuesto de error) |
-| **Latencia** | % de esas peticiones atendidas en < 300 ms (`rt=` de Nginx) | **≥ 95 %** |
+| **Latencia** | % de esas peticiones atendidas en < 300 ms (`rt=` de Nginx), **sin contar la emisión de credenciales** (`/api/v1/auth/token/`, `/accounts/login/`) | **≥ 95 %** |
 | **Vida** (`/healthz`) | El proceso web responde; no toca la base | Sonda externa cada 1 s |
 | **Disponibilidad de datos** (`/readyz`) | PostgreSQL responde (`SELECT 1`) | Sonda externa cada 1 s |
 | **Corrección** | Invariante `entregas + pendientes ≤ cupos`, también en el historial | 0 violaciones (`manage.py verificar_invariante`) |
 
 El umbral de 300 ms es el mismo del ensayo de escalamiento (Fase 5a): ahí se
 cumplió con holgura a 40 op/s (p95 42 ms).
+
+**Por qué se excluye la emisión de credenciales del SLI de latencia:** el hash
+PBKDF2 de Django tarda unos 0,55–0,79 s en la t3.small, y es lento **a
+propósito** para frenar la fuerza bruta. Al revisar el log de la Fase 6, las
+únicas peticiones por encima de 300 ms eran esas. Esas rutas sí cuentan para
+la disponibilidad. Los SLI de los experimentos de la Fase 5b (§4) se
+calcularon antes de este ajuste, así que son conservadores.
+
+**Alerta** ([evidencia](datos/alerta.txt)): `ops/instalar_alerta.sh` instala
+en la EC2 un temporizador de systemd (Amazon Linux 2023 no trae cron). Cada
+5 minutos ejecuta `ops/sli.py --alertar` sobre los últimos 5 minutos del log
+de Nginx; si se incumple un SLO, con al menos 20 peticiones, escribe
+`ALERTA SLO ...` en el journal.
+
+Prueba del 2 de diciembre:
+- con tráfico normal, no alertó;
+- con PostgreSQL detenido 40 s y tráfico, alertó:
+  `ALERTA SLO (97 peticiones): disponibilidad 58.763 % < 99.5 %`.
+
+```bash
+ssh ec2-user@<IP_PUBLICA_EC2> 'sudo bash /opt/mesalibre/current/ops/instalar_alerta.sh'
+ssh ec2-user@<IP_PUBLICA_EC2> 'journalctl -t mesalibre-alerta --since today'
+```
 
 **Cómo se calcula:** `ops/sli.py` lee el log de acceso de Nginx. Son métricas
 derivadas de logs, porque el sandbox no ofrece Prometheus ni CloudWatch Logs
@@ -143,6 +166,7 @@ copiaría a S3 con versionado, o se usarían *snapshots* de EBS programados.
 | `/readyz` 503 o la API responde 503 | La base no responde: `docker ps -a --filter name=mesalibre-db`, luego `docker logs --tail 50 mesalibre-db-1` y, si está detenida, `docker start mesalibre-db-1`. La aplicación se recupera sola |
 | 502 desde Nginx | Ninguna réplica de `web` sana: `docker ps --filter label=com.docker.compose.service=web` y `docker logs <id>`. Si sigue, redesplegar |
 | Latencia alta (SLI < 95 % bajo 300 ms) | `docker stats --no-stream`. En la Fase 5a el límite fue la CPU de la t3.small (unas 90 op/s); una segunda réplica no ayuda en la misma máquina |
+| Aparece `ALERTA SLO` en `journalctl -t mesalibre-alerta` | Ver qué SLO falló; `docker logs --since 10m mesalibre-nginx-1 2>/dev/null \| python3 /opt/mesalibre/current/ops/sli.py --por-minuto` para ubicar el minuto y seguir las filas de 503/502 de esta tabla |
 | Un usuario reporta un error | Pedir el `X-Request-ID` (o la hora) y buscarlo en los logs (§2) |
 | ¿Se respetó la regla de cupos? | `docker exec mesalibre-web-1 python manage.py verificar_invariante` |
 | Respaldo | `bash ops/respaldo.sh` (antes de cada despliegue con migraciones) |
