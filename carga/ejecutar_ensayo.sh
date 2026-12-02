@@ -36,7 +36,7 @@ GEN=(ssh "${OPTS[@]}" "ec2-user@$GEN_IP")
 log() { printf '\033[35m[ensayo]\033[0m %s\n' "$*"; }
 
 scp "${OPTS[@]}" -q "$RAIZ/carga/k6/escenario.js" "ec2-user@$GEN_IP:/opt/carga/escenario.js"
-"${GEN[@]}" 'mkdir -p /opt/carga/resultados'
+"${GEN[@]}" 'mkdir -p /opt/carga/resultados && chmod a+rwx /opt/carga/resultados'  # k6 corre con otro uid en el contenedor
 
 dia=0
 for escala in $CAPACIDADES; do
