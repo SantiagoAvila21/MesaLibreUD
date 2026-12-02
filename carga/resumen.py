@@ -104,4 +104,5 @@ def main(carpeta):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # consola de Windows (cp1252)
     main(sys.argv[1])

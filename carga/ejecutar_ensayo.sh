@@ -9,7 +9,7 @@
 # el historial (verificar_invariante).
 #
 # Uso:  bash carga/ejecutar_ensayo.sh
-#   Variables: TASA_BAJA=20 TASA_ALTA=80 DURACION=2m CAPACIDADES="1 2"
+#   Variables: TASA_BAJA=40 TASA_ALTA=110 DURACION=2m CAPACIDADES="1 2"
 #              NIVELES="bajo alto" SALIDA=docs/escalamiento/datos
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,8 +19,8 @@ source "$ESTADO"
 AWS_CMD="${AWS_CMD:-aws}"
 aws_() { MSYS_NO_PATHCONV=1 $AWS_CMD --region "$REGION" "$@"; }
 
-TASA_BAJA="${TASA_BAJA:-20}"
-TASA_ALTA="${TASA_ALTA:-80}"
+TASA_BAJA="${TASA_BAJA:-40}"
+TASA_ALTA="${TASA_ALTA:-110}"
 DURACION="${DURACION:-2m}"
 CAPACIDADES="${CAPACIDADES:-1 2}"
 NIVELES="${NIVELES:-bajo alto}"
@@ -68,7 +68,7 @@ for escala in $CAPACIDADES; do
     "${APP[@]}" "docker exec mesalibre-web-1 python manage.py verificar_invariante --anio 2035 --json" > "$SALIDA/$etiqueta.invariante.json" \
       || log "¡La invariante NO se cumple! (ver $etiqueta.invariante.json)"
     "${GEN[@]}" "cat /opt/carga/resultados/$etiqueta.json" > "$SALIDA/$etiqueta.json"
-    log "  -> $(python -c "import json,sys;d=json.load(open(sys.argv[1]));print(f\"{d['ops_por_segundo']:.1f} op/s · p95 {d['p95_ms']:.0f} ms · errores {d['tasa_errores']*100:.2f} %\")" "$SALIDA/$etiqueta.json")"
+    log "  -> $(python -X utf8 -c "import json,sys;d=json.load(open(sys.argv[1]));print(f\"{d['ops_por_segundo']:.1f} op/s · p95 {d['p95_ms']:.0f} ms · errores {d['tasa_errores']*100:.2f} %\")" "$SALIDA/$etiqueta.json")"
   done
 done
 
@@ -77,5 +77,5 @@ BASE_URL="https://$APP_IP" CURL_OPTS=-k bash "$RAIZ/scripts/ficha_api.sh" > "$SA
   && log "Ficha OK" || log "Ficha FALLÓ (ver ficha_posterior.txt)"
 sed -i -E "s/([0-9]{1,3}\.){3}[0-9]{1,3}/<IP_PUBLICA_EC2>/g" "$SALIDA"/*.txt
 RESULTADOS="${RESULTADOS:-$RAIZ/docs/escalamiento/RESULTADOS.md}"
-python "$RAIZ/carga/resumen.py" "$SALIDA" > "$RESULTADOS"
+python -X utf8 "$RAIZ/carga/resumen.py" "$SALIDA" > "$RESULTADOS"
 log "Resultados: $RESULTADOS"
