@@ -14,6 +14,7 @@ from datetime import date, time, timedelta
 
 from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
+from django.db import connection
 
 from reservas import services
 from reservas.models import Estudiante, Turno
@@ -67,6 +68,9 @@ class Command(BaseCommand):
             finally:
                 with lock:
                     latencias.append((reloj.perf_counter() - inicio) * 1000)
+                # Cada hilo abre su propia conexión: cerrarla evita dejar
+                # sesiones colgadas en PostgreSQL al terminar el ensayo.
+                connection.close()
 
         inicio_total = reloj.perf_counter()
         with ThreadPoolExecutor(max_workers=n_hilos) as ex:
