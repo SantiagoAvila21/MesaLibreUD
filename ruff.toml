@@ -14,4 +14,5 @@ ignore = [
 # En pruebas y scripts se permiten asserts, contraseñas demo y subprocess.
 "reservas/tests/*" = ["S101", "S105", "S106", "S311", "B023", "S603", "S607"]
 "scripts/*" = ["S310", "S311", "S603", "S607", "S608"]
+"carga/*" = ["S603", "S607"]
 "reservas/management/commands/*" = ["S105", "S106"]

@@ -1,0 +1,25 @@
+== Ficha contra https://<IP_PUBLICA_EC2>/api/v1
+  [32m✔[0m crear turno (HTTP) = 201
+   turno #33  (2029-11-20 09:29, 2 cupos)
+-- Solicitudes en orden: Ana, Bruno, Camila
+  [32m✔[0m Ana = CONFIRMADA
+  [32m✔[0m Bruno = CONFIRMADA
+  [32m✔[0m Camila = EN_ESPERA
+-- Cancelar la reserva de Ana (dos veces)
+  [32m✔[0m 1ª cancelación (HTTP) = 200
+  [32m✔[0m 2ª cancelación idempotente (HTTP) = 200
+  [32m✔[0m Camila tras la cancelación = CONFIRMADA
+  [32m✔[0m último evento de Camila = CUPO_REASIGNADO
+  [32m✔[0m cupo liberado por la reserva de Ana = 4549
+-- Registrar dos veces el retiro de Bruno
+  [32m✔[0m 1er retiro (HTTP) = 200
+  [32m✔[0m 2º retiro idempotente (HTTP) = 200
+-- Tablero
+  [32m✔[0m entregados = 1
+  [32m✔[0m pendientes de retiro = 1
+  [32m✔[0m cupos libres = 0
+  [32m✔[0m en espera = 0
+  [32m✔[0m reasignaciones = 1
+  [32m✔[0m invariante = true
+
+RESULTADO: OK (turno #33)

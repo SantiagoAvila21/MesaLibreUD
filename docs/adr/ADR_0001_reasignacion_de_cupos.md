@@ -665,21 +665,23 @@ SELECT
 
 | Aspecto | Previsto | Medido | Fuente |
 |---|---|---|---|
-| Pruebas automatizadas | 100 % verdes | 17/17 verdes (línea base, `46852eb`) | Fase 0 |
-| Caso de la ficha | 1 entrega, 1 pendiente, 0 libres, 0 en espera, 1 reasignación | Cumple a nivel de dominio; falta por API y SQL | Fase 0 / Fase 3 |
-| Reasignaciones duplicadas ante reintentos concurrentes | 0 | pendiente | Fase 3 |
-| Violaciones de la invariante bajo carga | 0 | pendiente | Fase 5a |
-| SLO de latencia: p95 de `POST solicitudes` y `GET tablero` | < 300 ms en el nivel alto con 1 réplica | pendiente | Fase 5a |
-| Tasa de errores bajo carga | < 1 % (excluye 409/422 de negocio) | pendiente | Fase 5a |
-| Mejora con 2 réplicas | Mejora en lecturas; poca o ninguna en escrituras sobre un mismo turno (bloqueo y BD) | pendiente | Fase 5a |
-| Ventana «cupo sin dueño» | A: 0 ms · B: > 0 | pendiente (B opcional) | Fase 5a |
-| Recuperación tras caída de un contenedor | < 60 s sin pérdida de datos confirmados | pendiente | Fase 5b |
-| Costo del sandbox | < 1 USD | pendiente | Fase 4 |
+| Pruebas automatizadas | 100 % verdes | **65/65** verdes; cobertura 95 %; contrato 43/43 combinaciones | Fase 3 ([informe](../pruebas/reportes/INFORME_PRUEBAS.md)) |
+| Caso de la ficha | 1 entrega, 1 pendiente, 0 libres, 0 en espera, 1 reasignación | **Cumple** por API + SQL en BD migrada y BD limpia, y contra la URL pública (HTTPS) | Fases 3 y 4 |
+| Reasignaciones duplicadas ante reintentos concurrentes | 0 | **0** (dos cancelaciones simultáneas → 1 reasignación, I05) | Fase 3 |
+| Violaciones de la invariante bajo carga | 0 | **0**: máximo reconstruido del historial = 30 ≤ 30 en 16 turnos, ~9 400 eventos y 571 reasignaciones | Fase 5a |
+| SLO de latencia: p95 de lecturas y escrituras | < 300 ms | **Cumple a 40 op/s** (p95 42/39 ms con 1 réplica). **No cumple a 110 op/s**: la capacidad máxima de la t3.small ronda las 90 op/s (p95 ≈ 3,2 s) | Fase 5a ([resultados](../escalamiento/README.md)) |
+| Tasa de errores bajo carga | < 1 % (excluye 409/422 de negocio) | **0 %** en las 4 ejecuciones, incluso saturado | Fase 5a |
+| Mejora con 2 réplicas | Mejora en lecturas; poca o ninguna en escrituras sobre un mismo turno (bloqueo y BD) | **Ninguna** (81,7 frente a 90,3 op/s): el límite es la CPU de la EC2 (2 vCPU compartidos), no el bloqueo; las escrituras no son más lentas que las lecturas | Fase 5a |
+| Ventana «cupo sin dueño» | A: 0 ms · B: > 0 | A: 0 por construcción (misma transacción); B no se implementó (opcional) | Fase 5a |
+| Recuperación tras caída de un contenedor | < 60 s sin pérdida de datos confirmados | Reinicio completo de la EC2: `/readyz` a los **29 s**, datos intactos (caída de contenedores: Fase 5b) | Fase 4 |
+| Costo del sandbox | < 1 USD | ~0,10 USD por sesión de 3 h (t3.small + t3.micro + 34 GB gp2, precios de referencia) | Fases 4 y 5a |
 
 ## 17. Supuestos y pendientes
 
-- El SLO de latencia (300 ms) se ratificará después de una corrida exploratoria
-  en la Fase 5a.
+- SLO de latencia (300 ms): ratificado tras la corrida exploratoria de la
+  Fase 5a, que fijó los niveles en 40 y 110 op/s. El criterio de reversión
+  (§5.2) **no se cumple**: el límite medido es la CPU de la instancia, no el
+  bloqueo de la alternativa A.
 - La alternativa B se mide solo si el tiempo lo permite. Si no, la tabla §5.2
   se justifica con el análisis.
 - HTTPS: certificado autofirmado o HTTP en la IP pública, según lo que permita

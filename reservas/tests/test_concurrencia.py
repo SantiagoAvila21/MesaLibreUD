@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from django.db import connection
 
 from reservas import services
+from reservas.invariante import maximo_ocupados_en_historial
 from reservas.models import Entrega, EstadoReserva, EventoReserva, Reserva, TipoEvento
 
 from .base import BaseConcurrenciaTestCase, crear_estudiante, crear_turno
@@ -130,22 +131,3 @@ class ConcurrenciaTests(BaseConcurrenciaTestCase):
         self.assertLessEqual(turno.ocupados, 3)
         self.assertLessEqual(maximo, 3)
 
-
-def maximo_ocupados_en_historial(turno_id):
-    """Reconstruye la ocupación evento a evento y devuelve el máximo alcanzado.
-
-    +1 al confirmar (CONFIRMADA o CUPO_REASIGNADO); −1 al cancelar una reserva
-    que estaba confirmada. ENTREGADA no cambia la ocupación (pasa de pendiente
-    a entregada).
-    """
-    ocupados = maximo = 0
-    confirmadas = set()
-    for ev in EventoReserva.objects.filter(reserva__turno_id=turno_id).order_by("ocurrido_en", "id"):
-        if ev.tipo in (TipoEvento.CONFIRMADA, TipoEvento.CUPO_REASIGNADO):
-            confirmadas.add(ev.reserva_id)
-            ocupados += 1
-        elif ev.tipo == TipoEvento.CANCELADA and ev.reserva_id in confirmadas:
-            confirmadas.discard(ev.reserva_id)
-            ocupados -= 1
-        maximo = max(maximo, ocupados)
-    return maximo

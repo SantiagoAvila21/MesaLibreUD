@@ -1,0 +1,21 @@
+{
+  "etiqueta": "r2-bajo",
+  "tasa_objetivo": 40,
+  "duracion": "2m",
+  "peticiones": 4801,
+  "ops_por_segundo": 40.00380262699295,
+  "p95_ms": 65.053099,
+  "p95_lectura_ms": 64.55195089999998,
+  "p95_escritura_ms": 68.883539,
+  "p99_ms": 758.437616,
+  "mediana_ms": 17.878442,
+  "tasa_errores": 0,
+  "conflictos_409": 50,
+  "iteraciones_perdidas": 0,
+  "vus_max": 80,
+  "umbrales": {
+    "http_req_duration{tipo:lectura}": true,
+    "http_req_failed": true,
+    "http_req_duration{tipo:escritura}": true
+  }
+}
