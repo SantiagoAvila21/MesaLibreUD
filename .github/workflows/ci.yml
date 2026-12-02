@@ -114,7 +114,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trivy — vulnerabilidades altas y críticas (informativo)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGEN }}:sha-${{ github.sha }}
           severity: HIGH,CRITICAL
@@ -122,14 +122,14 @@ jobs:
           format: table
           exit-code: "0"
       - name: Trivy — falla si hay vulnerabilidades críticas corregibles
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGEN }}:sha-${{ github.sha }}
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - name: SBOM de la imagen (CycloneDX)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGEN }}:sha-${{ github.sha }}
           format: cyclonedx
