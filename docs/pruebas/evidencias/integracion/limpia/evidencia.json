@@ -1,0 +1,569 @@
+{
+  "modo": "limpia",
+  "base_de_datos": {
+    "nombre": "mesalibre_limpia_20261202040501",
+    "migraciones_reservas": [
+      "reservas.0001_initial",
+      "reservas.0002_turno_cerrado_en"
+    ],
+    "turnos_en_bd": 2,
+    "eliminada_al_final": true
+  },
+  "entrada": {
+    "usuarios": [
+      "admin",
+      "personal",
+      "ana",
+      "bruno",
+      "camila"
+    ],
+    "turno": {
+      "id": 2,
+      "fecha": "2030-02-21",
+      "hora": "13:31",
+      "cupos_totales": 2
+    },
+    "orden_de_solicitudes": [
+      "Ana",
+      "Bruno",
+      "Camila"
+    ],
+    "operaciones": [
+      "cancelar Ana ×2",
+      "retiro de Bruno ×2",
+      "consultar tablero"
+    ]
+  },
+  "esperado": {
+    "http": [
+      201,
+      201,
+      201,
+      200,
+      200,
+      200,
+      200
+    ],
+    "estados_solicitud": [
+      "CONFIRMADA",
+      "CONFIRMADA",
+      "EN_ESPERA"
+    ],
+    "camila_tras_cancelar": "CONFIRMADA",
+    "ultimo_evento_camila": "CUPO_REASIGNADO",
+    "tablero": {
+      "entregados": 1,
+      "pendientes_retiro": 1,
+      "cupos_libres": 0,
+      "en_espera": 0,
+      "reasignaciones": 1,
+      "cumple_invariante": true
+    },
+    "sql": {
+      "reasignaciones": 1,
+      "entregas": 1,
+      "pendientes": 1,
+      "en_espera": 0,
+      "libres": 0,
+      "estado_camila": "CONFIRMADA"
+    }
+  },
+  "obtenido": {
+    "http": [
+      201,
+      201,
+      201,
+      200,
+      200,
+      200,
+      200
+    ],
+    "estados_solicitud": [
+      "CONFIRMADA",
+      "CONFIRMADA",
+      "EN_ESPERA"
+    ],
+    "camila_tras_cancelar": "CONFIRMADA",
+    "ultimo_evento_camila": "CUPO_REASIGNADO",
+    "cupo_liberado_por_reserva_de_ana": true,
+    "tablero": {
+      "entregados": 1,
+      "pendientes_retiro": 1,
+      "cupos_libres": 0,
+      "en_espera": 0,
+      "reasignaciones": 1,
+      "cumple_invariante": true
+    },
+    "sql": {
+      "reasignaciones": 1,
+      "entregas": 1,
+      "pendientes": 1,
+      "en_espera": 0,
+      "libres": 0,
+      "estado_camila": "CONFIRMADA"
+    }
+  },
+  "resultado": "OK",
+  "consulta_sql": "-- Verificación en base de datos del caso de la ficha (ADR 0001 §14).\n-- Parámetro: %(t)s = id del turno. Esperado: reasignaciones=1, entregas=1,\n-- pendientes=1, en_espera=0, libres=0, estado_camila='CONFIRMADA'.\nSELECT\n  (SELECT count(*) FROM reservas_eventoreserva e\n     JOIN reservas_reserva r ON r.id = e.reserva_id\n    WHERE r.turno_id = %(t)s AND e.tipo = 'CUPO_REASIGNADO')                              AS reasignaciones,\n  (SELECT count(*) FROM reservas_entrega en\n     JOIN reservas_reserva r ON r.id = en.reserva_id\n    WHERE r.turno_id = %(t)s)                                                             AS entregas,\n  (SELECT count(*) FROM reservas_reserva WHERE turno_id = %(t)s AND estado = 'CONFIRMADA') AS pendientes,\n  (SELECT count(*) FROM reservas_reserva WHERE turno_id = %(t)s AND estado = 'EN_ESPERA')  AS en_espera,\n  (SELECT t.cupos_totales - count(r.id) FROM reservas_turno t\n     LEFT JOIN reservas_reserva r ON r.turno_id = t.id AND r.estado IN ('CONFIRMADA', 'ENTREGADA')\n    WHERE t.id = %(t)s GROUP BY t.cupos_totales)                                          AS libres,\n  (SELECT r.estado FROM reservas_reserva r JOIN reservas_estudiante s ON s.id = r.estudiante_id\n    WHERE r.turno_id = %(t)s AND s.nombre = 'Camila'\n    ORDER BY r.id DESC LIMIT 1)                                                           AS estado_camila;\n",
+  "intercambios_http": [
+    {
+      "paso": "token admin",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/auth/token/",
+        "autorizacion": null,
+        "cuerpo": {
+          "username": "admin",
+          "password": "***"
+        }
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "token": "***"
+        }
+      },
+      "ms": 1272.8
+    },
+    {
+      "paso": "token personal",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/auth/token/",
+        "autorizacion": null,
+        "cuerpo": {
+          "username": "personal",
+          "password": "***"
+        }
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "token": "***"
+        }
+      },
+      "ms": 1140.5
+    },
+    {
+      "paso": "token ana",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/auth/token/",
+        "autorizacion": null,
+        "cuerpo": {
+          "username": "ana",
+          "password": "***"
+        }
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "token": "***"
+        }
+      },
+      "ms": 1160.7
+    },
+    {
+      "paso": "token bruno",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/auth/token/",
+        "autorizacion": null,
+        "cuerpo": {
+          "username": "bruno",
+          "password": "***"
+        }
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "token": "***"
+        }
+      },
+      "ms": 1073.3
+    },
+    {
+      "paso": "token camila",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/auth/token/",
+        "autorizacion": null,
+        "cuerpo": {
+          "username": "camila",
+          "password": "***"
+        }
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "token": "***"
+        }
+      },
+      "ms": 1117.8
+    },
+    {
+      "paso": "crear turno (2 cupos)",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/turnos/",
+        "autorizacion": "Token ***",
+        "cuerpo": {
+          "fecha": "2030-02-21",
+          "hora": "13:31",
+          "cupos_totales": 2
+        }
+      },
+      "respuesta": {
+        "codigo": 201,
+        "cuerpo": {
+          "id": 2,
+          "fecha": "2030-02-21",
+          "hora": "13:31:00",
+          "cupos_totales": 2,
+          "estado": "ABIERTO",
+          "inicio": "2030-02-21T13:31:00-05:00",
+          "admite_solicitudes": true,
+          "entregados": 0,
+          "pendientes_retiro": 0,
+          "cupos_libres": 2,
+          "en_espera": 0,
+          "cerrado_en": null
+        }
+      },
+      "ms": 113.6
+    },
+    {
+      "paso": "solicitud de Ana",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/turnos/2/solicitudes/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 201,
+        "cuerpo": {
+          "id": 1,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 1,
+            "codigo": "A0001",
+            "nombre": "Ana"
+          },
+          "estado": "CONFIRMADA",
+          "solicitada_en": "2026-12-02T04:05:31.937764-05:00",
+          "confirmada_en": "2026-12-02T04:05:31.937764-05:00",
+          "posicion_en_espera": null
+        }
+      },
+      "ms": 128.8
+    },
+    {
+      "paso": "solicitud de Bruno",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/turnos/2/solicitudes/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 201,
+        "cuerpo": {
+          "id": 2,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 2,
+            "codigo": "A0002",
+            "nombre": "Bruno"
+          },
+          "estado": "CONFIRMADA",
+          "solicitada_en": "2026-12-02T04:05:32.074644-05:00",
+          "confirmada_en": "2026-12-02T04:05:32.074644-05:00",
+          "posicion_en_espera": null
+        }
+      },
+      "ms": 135.1
+    },
+    {
+      "paso": "solicitud de Camila",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/turnos/2/solicitudes/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 201,
+        "cuerpo": {
+          "id": 3,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 3,
+            "codigo": "A0003",
+            "nombre": "Camila"
+          },
+          "estado": "EN_ESPERA",
+          "solicitada_en": "2026-12-02T04:05:32.181665-05:00",
+          "confirmada_en": null,
+          "posicion_en_espera": 1
+        }
+      },
+      "ms": 101.0
+    },
+    {
+      "paso": "cancelar Ana (1ª vez)",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/reservas/1/cancelar/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "id": 1,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 1,
+            "codigo": "A0001",
+            "nombre": "Ana"
+          },
+          "estado": "CANCELADA",
+          "solicitada_en": "2026-12-02T04:05:31.937764-05:00",
+          "confirmada_en": "2026-12-02T04:05:31.937764-05:00",
+          "posicion_en_espera": null
+        }
+      },
+      "ms": 98.5
+    },
+    {
+      "paso": "cancelar Ana (2ª vez)",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/reservas/1/cancelar/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "id": 1,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 1,
+            "codigo": "A0001",
+            "nombre": "Ana"
+          },
+          "estado": "CANCELADA",
+          "solicitada_en": "2026-12-02T04:05:31.937764-05:00",
+          "confirmada_en": "2026-12-02T04:05:31.937764-05:00",
+          "posicion_en_espera": null
+        }
+      },
+      "ms": 92.7
+    },
+    {
+      "paso": "estado e historial de Camila",
+      "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/v1/reservas/3/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "id": 3,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 3,
+            "codigo": "A0003",
+            "nombre": "Camila"
+          },
+          "estado": "CONFIRMADA",
+          "solicitada_en": "2026-12-02T04:05:32.181665-05:00",
+          "confirmada_en": "2026-12-02T04:05:32.290425-05:00",
+          "posicion_en_espera": null,
+          "historial": [
+            {
+              "tipo": "SOLICITADA",
+              "ocurrido_en": "2026-12-02T04:05:32.187665-05:00",
+              "reserva_relacionada": null
+            },
+            {
+              "tipo": "PUESTA_EN_ESPERA",
+              "ocurrido_en": "2026-12-02T04:05:32.195251-05:00",
+              "reserva_relacionada": null
+            },
+            {
+              "tipo": "CUPO_REASIGNADO",
+              "ocurrido_en": "2026-12-02T04:05:32.292426-05:00",
+              "reserva_relacionada": 1
+            }
+          ]
+        }
+      },
+      "ms": 79.8
+    },
+    {
+      "paso": "retiro de Bruno (1ª vez)",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/reservas/2/retiro/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "id": 2,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 2,
+            "codigo": "A0002",
+            "nombre": "Bruno"
+          },
+          "estado": "ENTREGADA",
+          "solicitada_en": "2026-12-02T04:05:32.074644-05:00",
+          "confirmada_en": "2026-12-02T04:05:32.074644-05:00",
+          "posicion_en_espera": null
+        }
+      },
+      "ms": 109.7
+    },
+    {
+      "paso": "retiro de Bruno (2ª vez)",
+      "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/v1/reservas/2/retiro/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "id": 2,
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "estudiante": {
+            "id": 2,
+            "codigo": "A0002",
+            "nombre": "Bruno"
+          },
+          "estado": "ENTREGADA",
+          "solicitada_en": "2026-12-02T04:05:32.074644-05:00",
+          "confirmada_en": "2026-12-02T04:05:32.074644-05:00",
+          "posicion_en_espera": null
+        }
+      },
+      "ms": 99.9
+    },
+    {
+      "paso": "tablero del turno",
+      "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/v1/turnos/2/tablero/",
+        "autorizacion": "Token ***",
+        "cuerpo": null
+      },
+      "respuesta": {
+        "codigo": 200,
+        "cuerpo": {
+          "turno": {
+            "id": 2,
+            "fecha": "2030-02-21",
+            "hora": "13:31:00",
+            "estado": "ABIERTO"
+          },
+          "cupos_totales": 2,
+          "entregados": 1,
+          "pendientes_retiro": 1,
+          "cupos_libres": 0,
+          "en_espera": 0,
+          "reasignaciones": 1,
+          "cumple_invariante": true,
+          "detalle_entregas": [
+            {
+              "reserva_id": 2,
+              "estudiante": {
+                "id": 2,
+                "codigo": "A0002",
+                "nombre": "Bruno"
+              },
+              "entregada_en": "2026-12-02T04:05:32.563438-05:00"
+            }
+          ],
+          "detalle_pendientes": [
+            {
+              "reserva_id": 3,
+              "estudiante": {
+                "id": 3,
+                "codigo": "A0003",
+                "nombre": "Camila"
+              },
+              "confirmada_en": "2026-12-02T04:05:32.290425-05:00"
+            }
+          ],
+          "detalle_espera": [],
+          "detalle_reasignaciones": [
+            {
+              "reserva_id": 3,
+              "estudiante": {
+                "id": 3,
+                "codigo": "A0003",
+                "nombre": "Camila"
+              },
+              "cupo_liberado_por_reserva": 1,
+              "cupo_liberado_por": {
+                "id": 1,
+                "codigo": "A0001",
+                "nombre": "Ana"
+              },
+              "ocurrido_en": "2026-12-02T04:05:32.292426-05:00"
+            }
+          ]
+        }
+      },
+      "ms": 95.6
+    }
+  ]
+}

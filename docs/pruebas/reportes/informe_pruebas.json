@@ -1,0 +1,1262 @@
+{
+  "entorno": {
+    "commit": "6cce4ce738d51a88a1dca0ef0c2d48174b020485",
+    "commit_corto": "6cce4ce",
+    "rama": "test/suite-pruebas-evidencias",
+    "arbol_limpio": true,
+    "fecha": "2026-12-02T04:04:31-05:00",
+    "python": "3.12.10",
+    "django": "5.2.19",
+    "postgresql": "16.16",
+    "so": "Windows 10"
+  },
+  "totales": {
+    "total": 65,
+    "ok": 65,
+    "fallos": 0,
+    "errores": 0,
+    "omitidas": 0
+  },
+  "casos": [
+    {
+      "id": "A01",
+      "titulo": "Se obtiene un token con usuario y contraseña válidos.",
+      "requisito": "R15",
+      "entrada": "POST /api/v1/auth/token/ con ana/demo12345 y luego con contraseña errónea.",
+      "esperado": "200 con campo token; 400 con codigo=validacion.",
+      "prueba": "test_api.AutenticacionYRolesTests.test_a01_token_por_usuario_y_contrasena",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 2628.9,
+      "obtenido": {
+        "http": [
+          200,
+          400
+        ],
+        "codigo_error": "validacion"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A02",
+      "titulo": "Sin credenciales, la API responde 401 con el formato de error uniforme.",
+      "requisito": "R15, R16",
+      "entrada": "GET /api/v1/turnos/ sin cabecera Authorization.",
+      "esperado": "401; {codigo: no_autenticado, detalle: ...}.",
+      "prueba": "test_api.AutenticacionYRolesTests.test_a02_sin_credenciales_401",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 7.1,
+      "obtenido": {
+        "http": 401,
+        "cuerpo": {
+          "codigo": "no_autenticado",
+          "detalle": "Las credenciales de autenticación no se proveyeron."
+        }
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A03",
+      "titulo": "Cada rol solo accede a sus operaciones.",
+      "requisito": "R15",
+      "entrada": "estudiante pide tablero, cierre y crear turno; personal pide solicitar y \"mis reservas\".",
+      "esperado": "403 en las 5 peticiones.",
+      "prueba": "test_api.AutenticacionYRolesTests.test_a03_matriz_de_roles",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 99.6,
+      "obtenido": {
+        "http": [
+          403,
+          403,
+          403,
+          403,
+          403
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A04",
+      "titulo": "Una segunda solicitud activa responde 409 e indica la reserva existente.",
+      "requisito": "R03",
+      "entrada": "Ana solicita dos veces el mismo turno.",
+      "esperado": "201 y luego 409 {codigo: conflicto, reserva_id: <id de la primera>}.",
+      "prueba": "test_api.SolicitudesYReservasTests.test_a04_solicitud_duplicada_409",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 209.5,
+      "obtenido": {
+        "http": [
+          201,
+          409
+        ],
+        "cuerpo": {
+          "codigo": "conflicto",
+          "detalle": "Ya tienes una solicitud activa para este turno.",
+          "reserva_id": 1
+        }
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A05",
+      "titulo": "Solicitar en un turno ya iniciado responde 422.",
+      "requisito": "R14",
+      "entrada": "turno del 2020-01-01 12:00; Ana solicita.",
+      "esperado": "422 {codigo: turno_no_disponible}.",
+      "prueba": "test_api.SolicitudesYReservasTests.test_a05_turno_pasado_422",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 56.6,
+      "obtenido": {
+        "http": 422,
+        "codigo": "turno_no_disponible"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A06",
+      "titulo": "Una reserva ajena no se puede ver ni cancelar (404).",
+      "requisito": "R12, R15",
+      "entrada": "reserva CONFIRMADA de Ana; Bruno hace GET y POST cancelar sobre ella.",
+      "esperado": "404 y 404; la reserva de Ana sigue CONFIRMADA.",
+      "prueba": "test_api.SolicitudesYReservasTests.test_a06_reserva_ajena_404",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 199.7,
+      "obtenido": {
+        "http": [
+          404,
+          404
+        ],
+        "estado": "CONFIRMADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A07",
+      "titulo": "El estudiante consulta estado, posición e historial de su reserva.",
+      "requisito": "R04",
+      "entrada": "1 cupo; Ana CONFIRMADA; Bruno EN_ESPERA consulta GET /reservas/{id}/ y GET /reservas/.",
+      "esperado": "estado EN_ESPERA, posicion_en_espera=1, historial [SOLICITADA, PUESTA_EN_ESPERA]; su lista tiene 1 reserva.",
+      "prueba": "test_api.SolicitudesYReservasTests.test_a07_estado_e_historial_del_estudiante",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 180.7,
+      "obtenido": {
+        "estado": "EN_ESPERA",
+        "posicion": 1,
+        "historial": [
+          "SOLICITADA",
+          "PUESTA_EN_ESPERA"
+        ],
+        "en_lista": 1
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A08",
+      "titulo": "El administrador crea turnos; se validan duplicado, fecha pasada y cupos.",
+      "requisito": "R01",
+      "entrada": "POST /turnos/ válido (2031-05-05 12:30, 3 cupos); repetido; con fecha 2020; con 0 cupos.",
+      "esperado": "201 (3 libres, admite solicitudes); 400; 400; 400 (codigo=validacion).",
+      "prueba": "test_api.TurnosYCierreTests.test_a08_admin_crea_turno_y_validaciones",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 89.0,
+      "obtenido": {
+        "http": [
+          201,
+          400,
+          400,
+          400
+        ],
+        "libres": 3
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A09",
+      "titulo": "El listado de turnos incluye conteos calculados y filtra por estado.",
+      "requisito": "R09",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; Camila hace GET /turnos/?estado=ABIERTO.",
+      "esperado": "pendientes_retiro=1, cupos_libres=0, en_espera=1.",
+      "prueba": "test_api.TurnosYCierreTests.test_a09_listado_con_conteos_calculados",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 148.0,
+      "obtenido": {
+        "pendientes_libres_espera": [
+          1,
+          0,
+          1
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A10",
+      "titulo": "Cerrar el turno por la API es idempotente y bloquea nuevas solicitudes.",
+      "requisito": "R11, R14",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; el personal cierra 2 veces; Camila solicita.",
+      "esperado": "200 (expiradas=1), 200 (expiradas=0), turno CERRADO; la solicitud de Camila → 422.",
+      "prueba": "test_api.TurnosYCierreTests.test_a10_cierre_idempotente_por_api",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 203.7,
+      "obtenido": {
+        "expiradas": [
+          1,
+          0
+        ],
+        "estado": "CERRADO",
+        "http_camila": 422
+      },
+      "detalle": ""
+    },
+    {
+      "id": "A11",
+      "titulo": "Las sondas de salud responden.",
+      "requisito": "R17",
+      "entrada": "GET /healthz y GET /readyz con la base de datos disponible.",
+      "esperado": "200 {estado: ok}; 200 {estado: ok, bd: ok}.",
+      "prueba": "test_api.SaludTests.test_a11_healthz_y_readyz",
+      "tipo": "API funcional",
+      "estado": "OK",
+      "duracion_ms": 6.5,
+      "obtenido": {
+        "healthz": {
+          "estado": "ok"
+        },
+        "readyz": {
+          "estado": "ok",
+          "bd": "ok"
+        }
+      },
+      "detalle": ""
+    },
+    {
+      "id": "C01",
+      "titulo": "Cada ruta y método del contrato existe en el código.",
+      "requisito": "R16",
+      "entrada": "las rutas de docs/api/openapi.yaml con {id}=1.",
+      "esperado": "todas resuelven a una vista de reservas.api que admite el método.",
+      "prueba": "test_contrato.RutasYEsquemaTests.test_c01_rutas_del_contrato_existen",
+      "tipo": "Contrato (OpenAPI)",
+      "estado": "OK",
+      "duracion_ms": 1.8,
+      "obtenido": {
+        "rutas": 10,
+        "operaciones": 11
+      },
+      "detalle": ""
+    },
+    {
+      "id": "C02",
+      "titulo": "El contrato versionado coincide con el generado desde el código y es OpenAPI 3 válido.",
+      "requisito": "R16",
+      "entrada": "`manage.py spectacular --validate` frente a docs/api/openapi.yaml.",
+      "esperado": "textos idénticos; validación sin errores.",
+      "prueba": "test_contrato.RutasYEsquemaTests.test_c02_contrato_versionado_igual_al_generado_y_valido",
+      "tipo": "Contrato (OpenAPI)",
+      "estado": "OK",
+      "duracion_ms": 797.3,
+      "obtenido": {
+        "identicos": true,
+        "version_openapi": "3.0.3"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "C03",
+      "titulo": "Todas las combinaciones ruta·método·código del contrato se ejercitan y validan.",
+      "requisito": "R16",
+      "entrada": "escenarios por endpoint (camino feliz, sin token, rol incorrecto, inexistente, conflicto, turno pasado, datos inválidos, exceso de intentos).",
+      "esperado": "100 % de las combinaciones documentadas cubiertas; cada cuerpo valida en modo estricto; los 4xx traen {codigo, detalle}.",
+      "prueba": "test_contrato.CoberturaDelContratoTests.test_c03_todas_las_respuestas_documentadas",
+      "tipo": "Contrato (OpenAPI)",
+      "estado": "OK",
+      "duracion_ms": 4591.1,
+      "obtenido": {
+        "combinaciones_documentadas": 43,
+        "ejercitadas": 43,
+        "faltantes": "ninguna",
+        "codigos": [
+          200,
+          201,
+          400,
+          401,
+          403,
+          404,
+          409,
+          422,
+          429
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "C04",
+      "titulo": "Casos de borde responden con códigos controlados y formato uniforme, nunca 500.",
+      "requisito": "R16",
+      "entrada": "JSON mal formado al crear turno; id no numérico; GET sobre una acción POST; tipos inválidos; reserva_id negativo.",
+      "esperado": "400 json_invalido; 404; 405 metodo_no_permitido; 400 validacion; 404. Ningún 5xx.",
+      "prueba": "test_contrato.CoberturaDelContratoTests.test_c04_casos_de_borde_sin_errores_500",
+      "tipo": "Contrato (OpenAPI)",
+      "estado": "OK",
+      "duracion_ms": 87.1,
+      "obtenido": {
+        "http": [
+          400,
+          404,
+          405,
+          400,
+          404
+        ],
+        "codigos_error": [
+          "json_invalido",
+          "metodo_no_permitido",
+          "validacion"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "C05",
+      "titulo": "Control del propio validador: un campo no documentado o un tipo incorrecto se detectan.",
+      "requisito": "R16",
+      "entrada": "respuesta real de GET /turnos/{id}/ alterada (campo extra; cupos_totales como texto).",
+      "esperado": "el validador reporta ambos errores (la prueba de contrato no es complaciente).",
+      "prueba": "test_contrato.CoberturaDelContratoTests.test_c05_conversion_estricta_detecta_campos_no_documentados",
+      "tipo": "Contrato (OpenAPI)",
+      "estado": "OK",
+      "duracion_ms": 29.2,
+      "obtenido": {
+        "errores_detectados": 2,
+        "original_valido": true
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I01",
+      "titulo": "Caso de la ficha completo por la API /api/v1/ y verificado con SQL.",
+      "requisito": "R01, R02, R05, R07, R08, R09, R10",
+      "entrada": "turno de 2 cupos; Ana, Bruno, Camila solicitan en orden; cancelar Ana ×2; retiro de Bruno ×2; tablero.",
+      "esperado": "HTTP 201,201,201 / 200,200 / 200,200; tablero 1 entregado, 1 pendiente, 0 libres, 0 en espera; SQL: 1 reasignación, 1 entrega, Camila CONFIRMADA.",
+      "prueba": "test_integracion.FichaTests.test_i01_ficha_por_la_api_y_verificacion_sql",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 484.2,
+      "obtenido": {
+        "http": [
+          201,
+          201,
+          201,
+          200,
+          200,
+          200,
+          200
+        ],
+        "estados_solicitud": [
+          "CONFIRMADA",
+          "CONFIRMADA",
+          "EN_ESPERA"
+        ],
+        "tablero": {
+          "entregados": 1,
+          "pendientes_retiro": 1,
+          "cupos_libres": 0,
+          "en_espera": 0,
+          "reasignaciones": 1
+        },
+        "sql": {
+          "reasignaciones": 1,
+          "entregas": 1,
+          "pendientes": 1,
+          "en_espera": 0,
+          "libres": 0,
+          "estado_camila": "CONFIRMADA"
+        }
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I02",
+      "titulo": "La misma ficha invocando directamente los servicios de dominio.",
+      "requisito": "R05, R07, R08, R10",
+      "entrada": "igual que I01, sin HTTP.",
+      "esperado": "Ana CANCELADA, Bruno ENTREGADA, Camila CONFIRMADA; invariante 2 ≤ 2.",
+      "prueba": "test_integracion.FichaTests.test_i02_ficha_en_la_capa_de_dominio",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 241.3,
+      "obtenido": {
+        "estados": [
+          "CANCELADA",
+          "ENTREGADA",
+          "CONFIRMADA"
+        ],
+        "ocupados": 2,
+        "sql": {
+          "reasignaciones": 1,
+          "entregas": 1,
+          "pendientes": 1,
+          "en_espera": 0,
+          "libres": 0,
+          "estado_camila": "CONFIRMADA"
+        }
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I03",
+      "titulo": "20 solicitudes simultáneas sobre 5 cupos nunca superan la capacidad.",
+      "requisito": "R01, R02, R10",
+      "entrada": "turno de 5 cupos; 20 estudiantes distintos solicitan a la vez (20 hilos).",
+      "esperado": "5 CONFIRMADA, 15 EN_ESPERA, 0 errores; ocupados = 5 ≤ 5.",
+      "prueba": "test_concurrencia.ConcurrenciaTests.test_i03_solicitudes_simultaneas_no_superan_cupos",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 33497.7,
+      "obtenido": {
+        "confirmadas": 5,
+        "en_espera": 15,
+        "errores": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I04",
+      "titulo": "Dos solicitudes simultáneas del mismo estudiante crean una sola reserva activa.",
+      "requisito": "R03",
+      "entrada": "Ana envía 2 solicitudes al mismo turno a la vez (doble clic / reintento).",
+      "esperado": "1 reserva creada y 1 Conflicto.",
+      "prueba": "test_concurrencia.ConcurrenciaTests.test_i04_misma_solicitud_simultanea_del_mismo_estudiante",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 3007.9,
+      "obtenido": {
+        "reservas": 1,
+        "conflictos": 1
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I05",
+      "titulo": "Dos cancelaciones simultáneas de la misma reserva reasignan una sola vez.",
+      "requisito": "R07",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno y Camila EN_ESPERA; 2 hilos cancelan a Ana a la vez.",
+      "esperado": "1 reasignación (Bruno); Camila sigue EN_ESPERA; 1 evento CANCELADA; 0 errores.",
+      "prueba": "test_concurrencia.ConcurrenciaTests.test_i05_cancelaciones_simultaneas_una_sola_reasignacion",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 5149.2,
+      "obtenido": {
+        "reasignaciones": 1,
+        "eventos_cancelada": 1,
+        "estados_bruno_camila": [
+          "CONFIRMADA",
+          "EN_ESPERA"
+        ],
+        "errores": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I06",
+      "titulo": "Dos retiros simultáneos de la misma reserva registran una sola entrega.",
+      "requisito": "R08",
+      "entrada": "Bruno CONFIRMADA; 2 hilos del personal registran su retiro a la vez.",
+      "esperado": "1 Entrega; 1 evento ENTREGADA; Bruno ENTREGADA; 0 errores.",
+      "prueba": "test_concurrencia.ConcurrenciaTests.test_i06_retiros_simultaneos_una_sola_entrega",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 2759.6,
+      "obtenido": {
+        "entregas": 1,
+        "eventos_entregada": 1,
+        "errores": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I07",
+      "titulo": "Mezcla concurrente de solicitudes, cancelaciones y retiros respeta la invariante.",
+      "requisito": "R10",
+      "entrada": "3 cupos; 3 confirmadas y 5 en espera; a la vez: 3 cancelaciones, 3 retiros y 4 solicitudes nuevas.",
+      "esperado": "entregas + pendientes ≤ 3 al final y en la reconstrucción paso a paso de la bitácora.",
+      "prueba": "test_concurrencia.ConcurrenciaTests.test_i07_mezcla_concurrente_respeta_la_invariante",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 21636.9,
+      "obtenido": {
+        "ocupados_final": 3,
+        "maximo_en_historial": 3
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I08",
+      "titulo": "crear_datos_demo crea usuarios, grupos y un turno solicitable, y es idempotente.",
+      "requisito": "R01, R14",
+      "entrada": "ejecutar `manage.py crear_datos_demo` dos veces.",
+      "esperado": "usuarios admin, personal, ana, bruno, camila; 1 turno de 2 cupos que admite solicitudes; sin duplicados.",
+      "prueba": "test_comandos.ComandosDemoTests.test_i08_crear_datos_demo_idempotente",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 1145.4,
+      "obtenido": {
+        "usuarios": [
+          "admin",
+          "ana",
+          "bruno",
+          "camila",
+          "personal"
+        ],
+        "turnos": 1,
+        "admite_solicitudes": true
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I09",
+      "titulo": "crear_turnos_demo --reset --poblar siembra solo turnos solicitables y respeta la invariante.",
+      "requisito": "R10, R14",
+      "entrada": "`manage.py crear_turnos_demo --reset --poblar`.",
+      "esperado": "turnos de hoy al viernes; ningún turno iniciado con reservas; ocupados ≤ cupos en todos.",
+      "prueba": "test_comandos.ComandosDemoTests.test_i09_crear_turnos_demo_siembra_respetando_reglas",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 44955.0,
+      "obtenido": {
+        "turnos": 15,
+        "reservas": 99,
+        "iniciados_con_reservas": [],
+        "violaciones": []
+      },
+      "detalle": ""
+    },
+    {
+      "id": "I10",
+      "titulo": "El ensayo de escalamiento en proceso no viola la invariante.",
+      "requisito": "R10",
+      "entrada": "`manage.py ensayo_escalamiento --cupos 3 --solicitudes 8 --hilos 4`.",
+      "esperado": "salida \"Invariante (3 <= 3): OK\"; 3 confirmadas y 5 en espera; 0 errores.",
+      "prueba": "test_comandos.EnsayoEscalamientoTests.test_i10_ensayo_escalamiento_mantiene_invariante",
+      "tipo": "Integración",
+      "estado": "OK",
+      "duracion_ms": 2454.7,
+      "obtenido": {
+        "confirmadas": 3,
+        "en_espera": 5,
+        "estudiantes": 8
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U01",
+      "titulo": "Confirma la reserva cuando hay cupo libre.",
+      "requisito": "R01",
+      "entrada": "turno de 2 cupos vacío; Ana solicita.",
+      "esperado": "Ana CONFIRMADA con confirmada_en; eventos [SOLICITADA, CONFIRMADA]; 1 cupo libre.",
+      "prueba": "test_unitarias.SolicitarTests.test_u01_confirma_con_cupo",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 75.8,
+      "obtenido": {
+        "estado": "CONFIRMADA",
+        "eventos": [
+          "SOLICITADA",
+          "CONFIRMADA"
+        ],
+        "libres": 1
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U02",
+      "titulo": "Caso límite: el último cupo se confirma y el siguiente espera.",
+      "requisito": "R01, R02",
+      "entrada": "turno de 1 cupo; Ana y luego Bruno solicitan.",
+      "esperado": "Ana CONFIRMADA, Bruno EN_ESPERA; 0 libres.",
+      "prueba": "test_unitarias.SolicitarTests.test_u02_limite_ultimo_cupo",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 79.8,
+      "obtenido": {
+        "estados": [
+          "CONFIRMADA",
+          "EN_ESPERA"
+        ],
+        "libres": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U03",
+      "titulo": "Sin cupo, la solicitud entra a la lista de espera.",
+      "requisito": "R02",
+      "entrada": "turno de 1 cupo ocupado por Ana; Bruno solicita.",
+      "esperado": "Bruno EN_ESPERA, posición 1; eventos [SOLICITADA, PUESTA_EN_ESPERA].",
+      "prueba": "test_unitarias.SolicitarTests.test_u03_sin_cupo_va_a_espera",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 71.0,
+      "obtenido": {
+        "estado": "EN_ESPERA",
+        "posicion": 1,
+        "eventos": [
+          "SOLICITADA",
+          "PUESTA_EN_ESPERA"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U04",
+      "titulo": "Las posiciones de espera siguen el orden de llegada.",
+      "requisito": "R02, R06",
+      "entrada": "turno de 1 cupo; Ana, Bruno y Camila solicitan en ese orden.",
+      "esperado": "posiciones Bruno=1, Camila=2; Ana sin posición (confirmada).",
+      "prueba": "test_unitarias.SolicitarTests.test_u04_posiciones_en_orden_de_llegada",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 98.2,
+      "obtenido": {
+        "posiciones": [
+          null,
+          1,
+          2
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U05",
+      "titulo": "Rechaza una segunda solicitud activa del mismo estudiante en el turno.",
+      "requisito": "R03",
+      "entrada": "Ana ya tiene reserva CONFIRMADA en el turno; vuelve a solicitar.",
+      "esperado": "Conflicto con reserva_id de la activa; sigue existiendo 1 sola reserva de Ana.",
+      "prueba": "test_unitarias.SolicitarTests.test_u05_una_sola_solicitud_activa",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 53.1,
+      "obtenido": {
+        "error": "Conflicto",
+        "reserva_id": 171,
+        "reservas_de_ana": 1
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U06",
+      "titulo": "Al cancelar una confirmada, el cupo pasa al primero en espera.",
+      "requisito": "R05",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno y Camila EN_ESPERA; se cancela Ana.",
+      "esperado": "Ana CANCELADA, Bruno CONFIRMADA (CUPO_REASIGNADO -> Ana), Camila EN_ESPERA posición 1.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u06_asigna_al_primero_en_espera",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 186.0,
+      "obtenido": {
+        "estados": [
+          "CANCELADA",
+          "CONFIRMADA",
+          "EN_ESPERA"
+        ],
+        "reasignado_desde": true,
+        "posicion_camila": 1
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U07",
+      "titulo": "El desempate usa primero la hora de solicitud, aunque el id sea mayor.",
+      "requisito": "R06",
+      "entrada": "1 cupo; Ana CONFIRMADA; Bruno (id menor) y Camila (id mayor) en espera, pero Camila con solicitada_en 1 s ANTES.",
+      "esperado": "al cancelar Ana se promueve Camila; Bruno sigue EN_ESPERA.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u07_desempate_primero_por_hora",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 130.2,
+      "obtenido": {
+        "id_bruno_menor": true,
+        "estados": [
+          "EN_ESPERA",
+          "CONFIRMADA"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U08",
+      "titulo": "Con la misma hora de solicitud, gana el id de reserva menor.",
+      "requisito": "R06",
+      "entrada": "1 cupo; Ana CONFIRMADA; Bruno y Camila en espera con solicitada_en IDÉNTICO.",
+      "esperado": "al cancelar Ana se promueve Bruno (id menor); Camila sigue EN_ESPERA.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u08_desempate_por_id_con_misma_hora",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 139.0,
+      "obtenido": {
+        "ids": [
+          145,
+          146
+        ],
+        "estados": [
+          "CONFIRMADA",
+          "EN_ESPERA"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U09",
+      "titulo": "Cancelar con la lista de espera vacía no reasigna y libera el cupo.",
+      "requisito": "R05",
+      "entrada": "2 cupos; solo Ana CONFIRMADA; se cancela Ana.",
+      "esperado": "Ana CANCELADA; 0 eventos CUPO_REASIGNADO; 2 cupos libres.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u09_cancelar_con_lista_vacia",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 86.6,
+      "obtenido": {
+        "estado": "CANCELADA",
+        "reasignaciones": 0,
+        "libres": 2
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U10",
+      "titulo": "Cancelar una reserva en espera no reasigna y la fila avanza.",
+      "requisito": "R05",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno y Camila EN_ESPERA; se cancela Bruno.",
+      "esperado": "Ana sigue CONFIRMADA; Bruno CANCELADA; Camila pasa a posición 1; 0 reasignaciones.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u10_cancelar_en_espera_no_reasigna",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 163.2,
+      "obtenido": {
+        "estados": [
+          "CONFIRMADA",
+          "CANCELADA",
+          "EN_ESPERA"
+        ],
+        "posicion_camila": 1,
+        "reasignaciones": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U11",
+      "titulo": "Repetir la cancelación es idempotente: no reasigna un segundo cupo.",
+      "requisito": "R07",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno y Camila EN_ESPERA; se cancela Ana DOS veces.",
+      "esperado": "1 evento CANCELADA de Ana; 1 reasignación (Bruno); Camila sigue EN_ESPERA.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u11_cancelacion_repetida_no_reasigna_dos_veces",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 177.0,
+      "obtenido": {
+        "eventos_cancelada": 1,
+        "reasignaciones": 1,
+        "estados": [
+          "CANCELADA",
+          "CONFIRMADA",
+          "EN_ESPERA"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U12",
+      "titulo": "Defensa de la invariante: no se promueve si no hay cupo libre.",
+      "requisito": "R10",
+      "entrada": "1 cupo ocupado por Ana; Bruno EN_ESPERA; se invoca promover_siguiente directamente.",
+      "esperado": "no promueve a nadie; Bruno sigue EN_ESPERA.",
+      "prueba": "test_unitarias.ReasignacionTests.test_u12_no_promueve_sin_cupo_libre",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 107.9,
+      "obtenido": {
+        "promovido": null,
+        "estado_bruno": "EN_ESPERA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U13",
+      "titulo": "El retiro de una confirmada registra la entrega.",
+      "requisito": "R08",
+      "entrada": "Ana CONFIRMADA; el personal registra su retiro.",
+      "esperado": "Ana ENTREGADA; 1 Entrega registrada por el personal; evento ENTREGADA.",
+      "prueba": "test_unitarias.RetiroYTitularTests.test_u13_retiro_registra_entrega",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 98.2,
+      "obtenido": {
+        "estado": "ENTREGADA",
+        "registrada_por": "personal",
+        "ultimo_evento": "ENTREGADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U14",
+      "titulo": "Registrar dos veces el mismo retiro no suma entregas.",
+      "requisito": "R08",
+      "entrada": "Ana CONFIRMADA; el personal registra su retiro DOS veces.",
+      "esperado": "1 Entrega; 1 evento ENTREGADA; Ana ENTREGADA.",
+      "prueba": "test_unitarias.RetiroYTitularTests.test_u14_retiro_repetido_idempotente",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 87.0,
+      "obtenido": {
+        "entregas": 1,
+        "eventos_entregada": 1,
+        "estado": "ENTREGADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U15",
+      "titulo": "No se puede retirar una reserva que no está confirmada.",
+      "requisito": "R08",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; se intenta el retiro de Bruno.",
+      "esperado": "Conflicto; Bruno sigue EN_ESPERA; 0 entregas.",
+      "prueba": "test_unitarias.RetiroYTitularTests.test_u15_retiro_de_reserva_en_espera_rechazado",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 91.1,
+      "obtenido": {
+        "error": "Conflicto",
+        "estado_bruno": "EN_ESPERA",
+        "entregas": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U16",
+      "titulo": "Una reserva ya retirada no se puede cancelar.",
+      "requisito": "R12",
+      "entrada": "Ana ENTREGADA; Ana intenta cancelar.",
+      "esperado": "Conflicto; Ana sigue ENTREGADA.",
+      "prueba": "test_unitarias.RetiroYTitularTests.test_u16_cancelar_entregada_rechazado",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 75.2,
+      "obtenido": {
+        "error": "Conflicto",
+        "estado": "ENTREGADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U17",
+      "titulo": "Solo el estudiante titular puede cancelar su reserva.",
+      "requisito": "R12",
+      "entrada": "Ana CONFIRMADA; Bruno intenta cancelar la reserva de Ana.",
+      "esperado": "NoEncontrado (no revela que existe); Ana sigue CONFIRMADA; sin eventos nuevos.",
+      "prueba": "test_unitarias.RetiroYTitularTests.test_u17_cancelacion_ajena_rechazada",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 68.6,
+      "obtenido": {
+        "error": "NoEncontrado",
+        "estado": "CONFIRMADA",
+        "eventos_nuevos": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U18",
+      "titulo": "Cancelar o retirar una reserva inexistente da NoEncontrado.",
+      "requisito": "R12",
+      "entrada": "reserva_id = 999999.",
+      "esperado": "NoEncontrado en cancelar y en registrar_retiro.",
+      "prueba": "test_unitarias.RetiroYTitularTests.test_u18_reserva_inexistente",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 17.3,
+      "obtenido": {
+        "cancelar": "NoEncontrado",
+        "retirar": "NoEncontrado"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U19",
+      "titulo": "Al cerrar el turno, la lista de espera pasa a EXPIRADA.",
+      "requisito": "R11",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno y Camila EN_ESPERA; el personal cierra el turno.",
+      "esperado": "2 expiradas; Ana sigue CONFIRMADA; turno CERRADO con cerrado_en; historial de Bruno termina en EXPIRADA.",
+      "prueba": "test_unitarias.CierreYReingresoTests.test_u19_cierre_pasa_espera_a_expirada",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 156.4,
+      "obtenido": {
+        "expiradas": 2,
+        "estados": [
+          "CONFIRMADA",
+          "EXPIRADA",
+          "EXPIRADA"
+        ],
+        "turno": "CERRADO",
+        "eventos_bruno": [
+          "SOLICITADA",
+          "PUESTA_EN_ESPERA",
+          "EXPIRADA"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U20",
+      "titulo": "Cerrar dos veces el turno no genera eventos nuevos.",
+      "requisito": "R11",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; se cierra DOS veces.",
+      "esperado": "1ª vez 1 expirada; 2ª vez 0; 1 solo evento EXPIRADA de Bruno.",
+      "prueba": "test_unitarias.CierreYReingresoTests.test_u20_cierre_repetido_idempotente",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 88.4,
+      "obtenido": {
+        "primera": 1,
+        "segunda": 0,
+        "eventos_expirada": 1
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U21",
+      "titulo": "Caso límite: cerrar un turno sin personas en espera.",
+      "requisito": "R11",
+      "entrada": "2 cupos; solo Ana CONFIRMADA; se cierra el turno.",
+      "esperado": "0 expiradas; turno CERRADO; Ana CONFIRMADA.",
+      "prueba": "test_unitarias.CierreYReingresoTests.test_u21_cierre_con_lista_vacia",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 51.8,
+      "obtenido": {
+        "expiradas": 0,
+        "turno": "CERRADO",
+        "estado_ana": "CONFIRMADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U22",
+      "titulo": "Las reservas confirmadas siguen retirables tras el cierre.",
+      "requisito": "R11, R08",
+      "entrada": "Ana CONFIRMADA; se cierra el turno; se registra el retiro de Ana.",
+      "esperado": "Ana ENTREGADA.",
+      "prueba": "test_unitarias.CierreYReingresoTests.test_u22_retiro_permitido_tras_cerrar",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 75.2,
+      "obtenido": {
+        "estado": "ENTREGADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U23",
+      "titulo": "Una reserva expirada no se puede cancelar.",
+      "requisito": "R11, R12",
+      "entrada": "Bruno EXPIRADA tras el cierre; Bruno intenta cancelar.",
+      "esperado": "Conflicto; Bruno sigue EXPIRADA.",
+      "prueba": "test_unitarias.CierreYReingresoTests.test_u23_cancelar_expirada_rechazado",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 100.0,
+      "obtenido": {
+        "error": "Conflicto",
+        "estado": "EXPIRADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U24",
+      "titulo": "Volver a pedir tras cancelar crea una reserva nueva al final de la fila.",
+      "requisito": "R13",
+      "entrada": "1 cupo; Bruno CONFIRMADA; Ana (espera #1) y Camila (espera #2); Ana cancela y vuelve a solicitar.",
+      "esperado": "reserva nueva de Ana (otro id, solicitada_en posterior) EN_ESPERA en posición 2, detrás de Camila.",
+      "prueba": "test_unitarias.CierreYReingresoTests.test_u24_reingreso_al_final_de_la_fila",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 143.2,
+      "obtenido": {
+        "id_nuevo": true,
+        "estado": "EN_ESPERA",
+        "posiciones_camila_ana": [
+          1,
+          2
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U25",
+      "titulo": "No se aceptan solicitudes en un turno cuya fecha ya pasó.",
+      "requisito": "R14",
+      "entrada": "turno del 2020-01-01 12:00 (ABIERTO); Ana solicita.",
+      "esperado": "TurnoNoDisponible; 0 reservas creadas.",
+      "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u25_bloquea_turno_pasado",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 28.3,
+      "obtenido": {
+        "error": "TurnoNoDisponible",
+        "reservas": 0
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U26",
+      "titulo": "Caso límite: un turno que inició hace 1 minuto se bloquea; uno que inicia en 2 minutos no.",
+      "requisito": "R14",
+      "entrada": "turno A con inicio = ahora − 1 min; turno B con inicio = ahora + 2 min (hora de Bogotá).",
+      "esperado": "A → TurnoNoDisponible; B → Ana CONFIRMADA.",
+      "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u26_limite_inicio_del_turno",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 51.5,
+      "obtenido": {
+        "turno_iniciado": "TurnoNoDisponible",
+        "turno_futuro": "CONFIRMADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U27",
+      "titulo": "No se aceptan solicitudes en un turno cerrado.",
+      "requisito": "R14",
+      "entrada": "turno futuro con estado CERRADO; Ana solicita.",
+      "esperado": "TurnoNoDisponible.",
+      "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u27_bloquea_turno_cerrado",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 10.0,
+      "obtenido": {
+        "error": "TurnoNoDisponible"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U28",
+      "titulo": "Solicitar en un turno inexistente da NoEncontrado.",
+      "requisito": "R14",
+      "entrada": "turno_id = 999999.",
+      "esperado": "NoEncontrado.",
+      "prueba": "test_unitarias.TurnosNoDisponiblesTests.test_u28_turno_inexistente",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 13.0,
+      "obtenido": {
+        "error": "NoEncontrado"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U29",
+      "titulo": "La invariante entregas + pendientes ≤ cupos se cumple después de cada operación.",
+      "requisito": "R10",
+      "entrada": "2 cupos; 5 estudiantes solicitan; cancelaciones, retiros y cierre intercalados (9 operaciones).",
+      "esperado": "ocupados ≤ 2 tras cada una de las 9 operaciones.",
+      "prueba": "test_unitarias.InvarianteYTableroTests.test_u29_invariante_en_cada_paso",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 2596.7,
+      "obtenido": {
+        "ocupados_por_paso": [
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "maximo": 2
+      },
+      "detalle": ""
+    },
+    {
+      "id": "U30",
+      "titulo": "El tablero calcula entregas, pendientes, libres, espera y reasignaciones.",
+      "requisito": "R09",
+      "entrada": "3 cupos; Ana, Bruno, Camila CONFIRMADA y 1 extra EN_ESPERA; Ana cancela (extra reasignado); retiro de Bruno.",
+      "esperado": "entregados=1, pendientes=2, libres=0, espera=0, reasignaciones=1, invariante=True.",
+      "prueba": "test_unitarias.InvarianteYTableroTests.test_u30_resumen_del_tablero",
+      "tipo": "Unitaria (regla de dominio)",
+      "estado": "OK",
+      "duracion_ms": 1784.0,
+      "obtenido": {
+        "entregados": 1,
+        "pendientes": 2,
+        "libres": 0,
+        "espera": 0,
+        "reasignaciones": 1,
+        "invariante": true
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W01",
+      "titulo": "El estudiante solicita y cancela desde la web.",
+      "requisito": "R01, R12",
+      "entrada": "Ana autenticada; POST solicitar en un turno de 2 cupos; luego POST cancelar.",
+      "esperado": "redirección al panel; reserva CONFIRMADA y luego CANCELADA.",
+      "prueba": "test_vistas_web.VistasEstudianteTests.test_w01_estudiante_solicita_y_cancela",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 469.8,
+      "obtenido": {
+        "http": [
+          302,
+          302
+        ],
+        "estados": [
+          "CONFIRMADA",
+          "CANCELADA"
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W02",
+      "titulo": "El panel del estudiante se muestra con su nombre.",
+      "requisito": "R04",
+      "entrada": "Ana autenticada; GET /estudiante/.",
+      "esperado": "200 y el texto \"Ana\".",
+      "prueba": "test_vistas_web.VistasEstudianteTests.test_w02_panel_del_estudiante",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 142.0,
+      "obtenido": {
+        "http": 200
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W03",
+      "titulo": "Un estudiante no puede cancelar la reserva de otro por la web.",
+      "requisito": "R12, R15",
+      "entrada": "reserva CONFIRMADA de Ana; Bruno hace POST cancelar sobre ella.",
+      "esperado": "404; la reserva de Ana sigue CONFIRMADA.",
+      "prueba": "test_vistas_web.VistasEstudianteTests.test_w03_no_cancela_reserva_ajena",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 103.8,
+      "obtenido": {
+        "http": 404,
+        "estado": "CONFIRMADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W04",
+      "titulo": "El estudiante no accede al tablero ni al cierre del personal.",
+      "requisito": "R15",
+      "entrada": "Ana autenticada; GET tablero y POST cerrar turno.",
+      "esperado": "403 en ambos.",
+      "prueba": "test_vistas_web.VistasEstudianteTests.test_w04_estudiante_sin_acceso_al_personal",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 76.8,
+      "obtenido": {
+        "http": [
+          403,
+          403
+        ]
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W05",
+      "titulo": "Un usuario anónimo es enviado al inicio de sesión.",
+      "requisito": "R15",
+      "entrada": "sin sesión; GET /estudiante/.",
+      "esperado": "302 hacia /accounts/login/.",
+      "prueba": "test_vistas_web.VistasEstudianteTests.test_w05_anonimo_redirige_al_login",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 3.8,
+      "obtenido": {
+        "http": 302,
+        "location": "/accounts/login/"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W06",
+      "titulo": "El personal registra un retiro y ve el tablero con la invariante.",
+      "requisito": "R08, R09",
+      "entrada": "Ana CONFIRMADA; el personal hace POST retirar y GET tablero.",
+      "esperado": "Ana ENTREGADA; tablero 200 con \"se cumple\".",
+      "prueba": "test_vistas_web.VistasPersonalTests.test_w06_personal_registra_retiro_y_ve_tablero",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 215.7,
+      "obtenido": {
+        "http": [
+          302,
+          200
+        ],
+        "estado": "ENTREGADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W07",
+      "titulo": "El personal cierra el turno desde la web.",
+      "requisito": "R11",
+      "entrada": "1 cupo; Ana CONFIRMADA, Bruno EN_ESPERA; POST cerrar turno.",
+      "esperado": "redirección al tablero; turno CERRADO; Bruno EXPIRADA.",
+      "prueba": "test_vistas_web.VistasPersonalTests.test_w07_personal_cierra_turno",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 204.4,
+      "obtenido": {
+        "turno": "CERRADO",
+        "bruno": "EXPIRADA"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W08",
+      "titulo": "Tras el retiro no se redirige a un sitio externo (open redirect).",
+      "requisito": "R15",
+      "entrada": "POST retirar con cabecera Referer = https://evil.example/x.",
+      "esperado": "302 hacia /personal/ (no hacia evil.example).",
+      "prueba": "test_vistas_web.VistasPersonalTests.test_w08_retiro_sin_open_redirect",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 142.2,
+      "obtenido": {
+        "location": "/personal/"
+      },
+      "detalle": ""
+    },
+    {
+      "id": "W09",
+      "titulo": "El personal ve la lista de turnos.",
+      "requisito": "R09",
+      "entrada": "un turno creado; el personal hace GET /personal/.",
+      "esperado": "200 con el texto \"Cupos\".",
+      "prueba": "test_vistas_web.VistasPersonalTests.test_w09_lista_de_turnos_del_personal",
+      "tipo": "Web (vistas HTML)",
+      "estado": "OK",
+      "duracion_ms": 135.5,
+      "obtenido": {
+        "http": 200
+      },
+      "detalle": ""
+    }
+  ]
+}
