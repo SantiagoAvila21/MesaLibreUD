@@ -7,6 +7,7 @@ traducen a HTTP en ``excepciones.manejar_excepcion``.
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import mixins, status, viewsets
+from rest_framework.authtoken.serializers import AuthTokenSerializer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -24,6 +25,7 @@ R403 = OpenApiResponse(ERR, description="El rol no permite la acción.")
 R404 = OpenApiResponse(ERR, description="No existe o no pertenece al solicitante.")
 R409 = OpenApiResponse(ERR, description="Estado incompatible con la operación.")
 R422 = OpenApiResponse(ERR, description="Turno cerrado o ya iniciado.")
+R429 = OpenApiResponse(ERR, description="Demasiados intentos; reintentar más tarde.")
 
 
 class ObtenerToken(ObtainAuthToken):
@@ -32,12 +34,27 @@ class ObtenerToken(ObtainAuthToken):
     throttle_scope = "auth"
     throttle_classes = [ScopedRateThrottle]
 
+    @extend_schema(
+        summary="Obtener token de acceso",
+        description="Público. Devuelve el token para la cabecera `Authorization: Token <token>`.",
+        auth=[],
+        request=AuthTokenSerializer,
+        responses={
+            200: s.TokenSerializer,
+            400: OpenApiResponse(ERR, description="Credenciales inválidas o incompletas."),
+            429: R429,
+        },
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
 
 class TurnoViewSet(
     mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet
 ):
     queryset = Turno.objects.all()
     serializer_class = s.TurnoSerializer
+    lookup_value_regex = r"\d+"  # ids enteros: /turnos/abc/ responde 404, no 500
 
     def get_queryset(self):
         qs = s.turnos_con_conteos()
@@ -126,6 +143,7 @@ class TurnoViewSet(
 
 class ReservaViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = s.ReservaSerializer
+    lookup_value_regex = r"\d+"
 
     def get_queryset(self):
         # Un estudiante solo ve sus propias reservas; las ajenas responden 404.

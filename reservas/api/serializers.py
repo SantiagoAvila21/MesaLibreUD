@@ -32,6 +32,10 @@ class ErrorSerializer(serializers.Serializer):
     errores = serializers.DictField(required=False, help_text="Errores por campo (400).")
 
 
+class TokenSerializer(serializers.Serializer):
+    token = serializers.CharField(help_text="Usar como `Authorization: Token <token>`.")
+
+
 # ---------------------------------------------------------------------------
 # Turnos
 # ---------------------------------------------------------------------------
@@ -124,7 +128,11 @@ class ReservaSerializer(serializers.ModelSerializer):
 
 
 class EventoSerializer(serializers.ModelSerializer):
-    reserva_relacionada = serializers.PrimaryKeyRelatedField(read_only=True)
+    reserva_relacionada = serializers.PrimaryKeyRelatedField(
+        read_only=True,
+        allow_null=True,
+        help_text="En CUPO_REASIGNADO: la reserva cancelada que liberó el cupo; null en los demás.",
+    )
 
     class Meta:
         model = EventoReserva
