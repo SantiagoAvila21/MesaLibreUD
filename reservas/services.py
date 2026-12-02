@@ -19,6 +19,8 @@ La reasignación ocurre en la MISMA transacción que la cancelación
 Las vistas HTML y la API REST solo traducen estas funciones a HTTP: aquí vive
 toda regla de negocio.
 """
+import logging
+
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -37,6 +39,8 @@ from .models import (
 
 # Orden determinista de la lista de espera (ADR 0001, 7.2).
 ORDEN_ESPERA = ("solicitada_en", "id")
+
+logger = logging.getLogger("reservas.dominio")
 
 
 # ---------------------------------------------------------------------------
@@ -103,6 +107,15 @@ def _registrar_evento(reserva, tipo, actor=None, reserva_relacionada=None):
         actor=actor,
         reserva_relacionada=reserva_relacionada,
     )
+    # El log se emite solo si la transacción se confirma: nunca registra un
+    # cambio que luego se deshizo (p. ej. una solicitud duplicada).
+    campos = {
+        "evento": tipo,
+        "reserva_id": reserva.pk,
+        "turno_id": reserva.turno_id,
+        "reserva_relacionada_id": getattr(reserva_relacionada, "pk", None),
+    }
+    transaction.on_commit(lambda: logger.info("evento %s reserva=%s", tipo, reserva.pk, extra=campos))
 
 
 def _ocupados(turno):
