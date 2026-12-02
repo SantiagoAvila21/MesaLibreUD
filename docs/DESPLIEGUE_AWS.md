@@ -4,7 +4,10 @@ Documentación paso a paso de cómo se montó **MesaLibreUD** (Django + PostgreS
 Docker Compose) en la instancia EC2 del sandbox, siguiendo el ADR 0001
 (secciones 9.4 y 10.3).
 
-> **Fecha:** 1–2 de diciembre de 2026 · **Región:** `us-east-1` · **Cuenta:** `013346325863`
+> **Fecha:** 1–2 de diciembre de 2026 · **Región:** `us-east-1` · **Cuenta:** `<AWS_ACCOUNT_ID>`
+>
+> Los identificadores reales (cuenta, IPs, IDs de recursos, usuario del lab) se
+> reemplazaron por marcadores `<...>`. Cada sesión del Learner Lab genera valores nuevos.
 
 ---
 
@@ -13,20 +16,20 @@ Docker Compose) en la instancia EC2 del sandbox, siguiendo el ADR 0001
 | Recurso | Valor |
 |---|---|
 | Región | `us-east-1` (N. Virginia) |
-| Cuenta | `013346325863` |
-| Rol de consola (mis credenciales) | `voclabs` (`user5337370=Santiago_Avila`) |
+| Cuenta | `<AWS_ACCOUNT_ID>` |
+| Rol de consola (mis credenciales) | `<IAM_USER_O_ROL>` |
 
 ### Instancias EC2
 
 | Rol | ID | Tipo | IP pública | IP privada | Key | Perfil IAM |
 |---|---|---|---|---|---|---|
-| **App** (despliegue) | `i-0ae85549387509a6d` | `t2.micro` (1 vCPU, 1 GB) | `34.205.43.132` | `10.0.0.130` | `vockey` | `LabInstanceProfile` (era `Work-Role`) |
-| IDE / generador de carga | `i-02ba359974e88da08` | `t3.medium` | `98.87.229.93` | `10.0.1.75` | — | VSCode instance profile |
+| **App** (despliegue) | `<INSTANCE_ID_APP>` | `t2.micro` (1 vCPU, 1 GB) | `<IP_PUBLICA_EC2>` | `<IP_PRIVADA_EC2>` | `vockey` | `LabInstanceProfile` (era `Work-Role`) |
+| IDE / generador de carga | `<INSTANCE_ID_GENERADOR>` | `t3.medium` | `<IP_PUBLICA_GENERADOR>` | `<IP_PRIVADA_GENERADOR>` | — | VSCode instance profile |
 
 - AMI: `al2023-ami-2023.12.20261127.0` (Amazon Linux 2023, x86_64).
-- La instancia **app** está en `VPC vpc-08aac25b30b0f7df6`, subnet pública,
-  security group **`Ec2SecurityGroup`** (`sg-0035b838fbabb9d0d`).
-- La instancia IDE está en otra VPC (`vpc-06eae9267d06efddb`).
+- La instancia **app** está en `VPC <VPC_ID_APP>`, subnet pública,
+  security group **`Ec2SecurityGroup`** (`<SECURITY_GROUP_ID>`).
+- La instancia IDE está en otra VPC (`<VPC_ID_GENERADOR>`).
 
 ### Roles IAM relevantes
 
@@ -56,9 +59,9 @@ Credenciales temporales del sandbox → `~/.aws/credentials`:
 
 ```ini
 [default]
-aws_access_key_id=ASIA...
-aws_secret_access_key=...
-aws_session_token=...
+aws_access_key_id=<ACCESS_KEY_ID>
+aws_secret_access_key=<SECRET_ACCESS_KEY>
+aws_session_token=<SESSION_TOKEN>
 ```
 
 Región → `~/.aws/config`:
@@ -73,7 +76,7 @@ Verificación:
 
 ```bash
 aws sts get-caller-identity
-# → Account 013346325863, rol voclabs/user5337370=Santiago_Avila
+# → Account <AWS_ACCOUNT_ID>, rol <IAM_USER_O_ROL>
 ```
 
 ---
@@ -86,7 +89,7 @@ de `/mnt/c` no aplican, así que se copió a `~/.ssh/` y se puso `600`:
 ```bash
 cp labsuser.pem ~/.ssh/labsuser.pem
 chmod 600 ~/.ssh/labsuser.pem
-ssh -i ~/.ssh/labsuser.pem ec2-user@34.205.43.132
+ssh -i ~/.ssh/labsuser.pem ec2-user@<IP_PUBLICA_EC2>
 ```
 
 > La llave **no** se versiona: se añadió `*.pem` a `.gitignore`.
@@ -102,12 +105,12 @@ DeleteParameter` (verificado empíricamente). Se cambió a `LabRole`:
 # Ver asociación actual
 aws ec2 describe-iam-instance-profile-associations \
   --region us-east-1 \
-  --filters "Name=instance-id,Values=i-0ae85549387509a6d"
+  --filters "Name=instance-id,Values=<INSTANCE_ID_APP>"
 
 # Reemplazar perfil
 aws ec2 replace-iam-instance-profile-association \
   --region us-east-1 \
-  --association-id iip-assoc-0e07226be2076587e \
+  --association-id <ASSOCIATION_ID> \
   --iam-instance-profile "Name=LabInstanceProfile"
 ```
 
@@ -192,7 +195,7 @@ Se abrieron los puertos 80 y 443 (ADR 9.4) en `Ec2SecurityGroup`:
 
 ```bash
 aws ec2 authorize-security-group-ingress --region us-east-1 \
-  --group-id sg-0035b838fbabb9d0d \
+  --group-id <SECURITY_GROUP_ID> \
   --ip-permissions '[{"IpProtocol":"tcp","FromPort":80,"ToPort":80,"IpRanges":[{"CidrIp":"0.0.0.0/0"}]},{"IpProtocol":"tcp","FromPort":443,"ToPort":443,"IpRanges":[{"CidrIp":"0.0.0.0/0"}]}]'
 ```
 
@@ -207,7 +210,7 @@ rsync -az --delete \
   -e "ssh -i $HOME/.ssh/labsuser.pem" \
   --exclude '.venv' --exclude '.git' --exclude '*.pem' --exclude '__pycache__' \
   --exclude '*.pyc' --exclude '.env' --exclude 'staticfiles' \
-  ./ ec2-user@34.205.43.132:/home/ec2-user/app/
+  ./ ec2-user@<IP_PUBLICA_EC2>:/home/ec2-user/app/
 ```
 
 ---
@@ -239,19 +242,19 @@ Qué hace `deploy.sh`:
 docker compose ps
 
 # La app responde por la IP pública
-curl -i http://34.205.43.132/accounts/login/   # 200
+curl -i http://<IP_PUBLICA_EC2>/accounts/login/   # 200
 ```
 
 Flujo end-to-end (login de `ana` → panel de estudiante):
 
 ```bash
-curl -s -c cj.txt http://34.205.43.132/accounts/login/ -o login.html
+curl -s -c cj.txt http://<IP_PUBLICA_EC2>/accounts/login/ -o login.html
 CSRF=$(grep -oP 'name="csrfmiddlewaretoken" value="\K[^"]+' login.html)
 curl -s -b cj.txt -c cj.txt \
   -d "username=ana&password=demo12345&csrfmiddlewaretoken=$CSRF" \
-  -e http://34.205.43.132/accounts/login/ \
-  http://34.205.43.132/accounts/login/ -o /dev/null
-curl -s -b cj.txt http://34.205.43.132/estudiante/   # → "Bienvenido, Ana"
+  -e http://<IP_PUBLICA_EC2>/accounts/login/ \
+  http://<IP_PUBLICA_EC2>/accounts/login/ -o /dev/null
+curl -s -b cj.txt http://<IP_PUBLICA_EC2>/estudiante/   # → "Bienvenido, Ana"
 ```
 
 ---
