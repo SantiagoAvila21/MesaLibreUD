@@ -4,7 +4,7 @@
 #
 #   - Instancias EC2 con la etiqueta Project=<proyecto> (y sus volúmenes,
 #     creados con DeleteOnTermination=true; los sueltos también se borran).
-#   - Security group <proyecto>-app-sg.
+#   - Security groups con la etiqueta Project=<proyecto> (aplicación y generador).
 #   - Parámetros SSM /<proyecto>/* (salvo --conservar-secretos).
 #   - Estado local deploy/aws/.estado.env.
 #
@@ -22,10 +22,10 @@ done
 
 INSTANCIAS=$(aws_ ec2 describe-instances --filters "Name=tag:Project,Values=$PROYECTO" \
   "Name=instance-state-name,Values=pending,running,stopping,stopped" --query 'Reservations[].Instances[].InstanceId' --output text)
-SG_ID=$(aws_ ec2 describe-security-groups --filters "Name=group-name,Values=${PROYECTO}-app-sg" --query 'SecurityGroups[0].GroupId' --output text)
+SGS=$(aws_ ec2 describe-security-groups --filters "Name=tag:Project,Values=$PROYECTO" --query 'SecurityGroups[].GroupId' --output text)
 PARAMS=$(aws_ ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/${PROYECTO}/" --query 'Parameters[].Name' --output text)
 
-log "Se eliminarán: instancias [${INSTANCIAS:-ninguna}] · security group [${SG_ID}] · secretos SSM [$([[ $CONSERVAR == si ]] && echo 'se conservan' || echo "${PARAMS:-ninguno}")]"
+log "Se eliminarán: instancias [${INSTANCIAS:-ninguna}] · security groups [${SGS:-ninguno}] · secretos SSM [$([[ $CONSERVAR == si ]] && echo 'se conservan' || echo "${PARAMS:-ninguno}")]"
 if [[ "$CONFIRMADO" != si ]]; then
   read -r -p "¿Confirmas el retiro? (escribe 'si'): " r
   [[ "$r" == si ]] || { log "Cancelado."; exit 1; }
@@ -42,12 +42,12 @@ for v in $(aws_ ec2 describe-volumes --filters "Name=tag:Project,Values=$PROYECT
   aws_ ec2 delete-volume --volume-id "$v" && log "Volumen suelto eliminado."
 done
 
-if [[ "$SG_ID" != "None" ]]; then
+for sg in $SGS; do
   for _ in $(seq 1 12); do
-    if aws_ ec2 delete-security-group --group-id "$SG_ID" 2>/dev/null; then log "Security group eliminado."; break; fi
+    if aws_ ec2 delete-security-group --group-id "$sg" 2>/dev/null; then log "Security group eliminado."; break; fi
     sleep 10  # las interfaces de red tardan en liberarse tras terminar la instancia
   done
-fi
+done
 
 if [[ "$CONSERVAR" != si && -n "$PARAMS" ]]; then
   aws_ ssm delete-parameters --names $PARAMS >/dev/null && log "Secretos SSM eliminados."
@@ -57,7 +57,7 @@ rm -f "$ESTADO"
 # --- Verificación: no debe quedar nada ----------------------------------------
 quedan_i=$(aws_ ec2 describe-instances --filters "Name=tag:Project,Values=$PROYECTO" "Name=instance-state-name,Values=pending,running,stopping,stopped" --query 'length(Reservations[].Instances[])' --output text)
 quedan_v=$(aws_ ec2 describe-volumes --filters "Name=tag:Project,Values=$PROYECTO" --query 'length(Volumes[])' --output text)
-quedan_sg=$(aws_ ec2 describe-security-groups --filters "Name=group-name,Values=${PROYECTO}-app-sg" --query 'length(SecurityGroups[])' --output text)
+quedan_sg=$(aws_ ec2 describe-security-groups --filters "Name=tag:Project,Values=$PROYECTO" --query 'length(SecurityGroups[])' --output text)
 quedan_p=$(aws_ ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/${PROYECTO}/" --query 'length(Parameters[])' --output text)
 echo "Verificación tras el retiro:"
 printf '  instancias activas: %s\n  volúmenes:          %s\n  security groups:    %s\n  parámetros SSM:     %s%s\n' \
