@@ -84,7 +84,7 @@ def _lock_turno(turno_id):
     try:
         return Turno.objects.select_for_update().get(pk=turno_id)
     except Turno.DoesNotExist:
-        raise NoEncontrado("El turno no existe.")
+        raise NoEncontrado("El turno no existe.") from None
 
 
 def _turno_id_de_reserva(reserva_id):
@@ -132,7 +132,7 @@ def solicitar_cupo(*, turno_id, estudiante_id, actor=None):
         try:
             estudiante = Estudiante.objects.get(pk=estudiante_id)
         except Estudiante.DoesNotExist:
-            raise NoEncontrado("El estudiante no existe.")
+            raise NoEncontrado("El estudiante no existe.") from None
 
         activa = (
             Reserva.objects.filter(turno=turno, estudiante=estudiante, estado__in=ESTADOS_ACTIVOS)
@@ -155,7 +155,7 @@ def solicitar_cupo(*, turno_id, estudiante_id, actor=None):
                 )
         except IntegrityError:
             # Respaldo del índice único parcial ante cualquier carrera residual.
-            raise Conflicto("Ya tienes una solicitud activa para este turno.")
+            raise Conflicto("Ya tienes una solicitud activa para este turno.") from None
 
         _registrar_evento(reserva, TipoEvento.SOLICITADA, actor=actor)
 

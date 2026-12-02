@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 
 from reservas.models import EstadoReserva, Estudiante, Reserva, Turno
+
 from .base import BaseConcurrenciaTestCase, BaseReservasTestCase
 
 

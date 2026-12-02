@@ -43,7 +43,7 @@ def main():
 
     pruebas = correr(py, "-m", "coverage", "run", "manage.py", "test", "reservas", "--informe", str(REPORTES.relative_to(RAIZ)))
     cobertura = correr(py, "-m", "coverage", "report", "--format=markdown", capturar=True)
-    total = next((l for l in cobertura.stdout.splitlines() if l.startswith("| **TOTAL**")), "")
+    total = next((linea for linea in cobertura.stdout.splitlines() if linea.startswith("| **TOTAL**")), "")
     (REPORTES / "COBERTURA.md").write_text(
         "\n".join(
             [

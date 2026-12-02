@@ -10,6 +10,7 @@ from django.db import connection
 
 from reservas import services
 from reservas.models import Entrega, EstadoReserva, EventoReserva, Reserva, TipoEvento
+
 from .base import BaseConcurrenciaTestCase, crear_estudiante, crear_turno
 
 
