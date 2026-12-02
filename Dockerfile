@@ -13,4 +13,8 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["gunicorn", "mesalibre.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
+# Número de workers de gunicorn (ajustable por variable de entorno; en una
+# instancia pequeña como t2.micro conviene 1).
+ENV GUNICORN_WORKERS=2
+
+CMD ["sh", "-c", "exec gunicorn mesalibre.wsgi:application --bind 0.0.0.0:8000 --workers $GUNICORN_WORKERS --access-logfile -"]

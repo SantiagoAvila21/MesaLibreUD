@@ -28,3 +28,6 @@ db.sqlite3
 
 # Docker
 postgres_data/
+
+# Llaves SSH (secretos)
+*.pem

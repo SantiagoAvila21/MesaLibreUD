@@ -15,6 +15,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-mesalibre}
       POSTGRES_USER: ${POSTGRES_USER:-mesalibre}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mesalibre}
+    # Perfil de memoria bajo para instancias pequeñas (t2.micro).
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50", "-c", "effective_cache_size=128MB"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -34,6 +36,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mesalibre}
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
     depends_on:
       db:
         condition: service_healthy
