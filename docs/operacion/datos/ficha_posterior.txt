@@ -1,0 +1,25 @@
+== Ficha contra https://<IP>/api/v1
+  ✔ crear turno (HTTP) = 201
+   turno #3  (2035-05-28 13:02, 2 cupos)
+-- Solicitudes en orden: Ana, Bruno, Camila
+  ✔ Ana = CONFIRMADA
+  ✔ Bruno = CONFIRMADA
+  ✔ Camila = EN_ESPERA
+-- Cancelar la reserva de Ana (dos veces)
+  ✔ 1ª cancelación (HTTP) = 200
+  ✔ 2ª cancelación idempotente (HTTP) = 200
+  ✔ Camila tras la cancelación = CONFIRMADA
+  ✔ último evento de Camila = CUPO_REASIGNADO
+  ✔ cupo liberado por la reserva de Ana = 4
+-- Registrar dos veces el retiro de Bruno
+  ✔ 1er retiro (HTTP) = 200
+  ✔ 2º retiro idempotente (HTTP) = 200
+-- Tablero
+  ✔ entregados = 1
+  ✔ pendientes de retiro = 1
+  ✔ cupos libres = 0
+  ✔ en espera = 0
+  ✔ reasignaciones = 1
+  ✔ invariante = true
+
+RESULTADO: OK (turno #3)

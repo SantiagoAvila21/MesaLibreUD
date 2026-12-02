@@ -1,0 +1,7 @@
+21:28:20  Experimento 'bd' contra https://<IP_PUBLICA_EC2>/ (versión c5157f944195)
+21:28:25  Estado inicial: mesalibre-db-1=Up 3 minutes (healthy) mesalibre-migrate-1=Exited (0) 3 minutes ago mesalibre-nginx-1=Up 3 minutes mesalibre-web-1=Up About a minute (healthy) mesalibre-web-2=Up 3 minutes (healthy) 
+21:28:41  Línea base de 15 s tomada; se inyecta el fallo (segundo ~15 de la sonda).
+21:28:41  docker stop mesalibre-db-1 (PostgreSQL detenido)
+21:29:13  docker start mesalibre-db-1 (30 s después)
+21:30:09  Sonda terminada. Estado final: mesalibre-db-1=Up 53 seconds (healthy) mesalibre-migrate-1=Exited (0) 5 minutes ago mesalibre-nginx-1=Up 5 minutes mesalibre-web-1=Up 3 minutes (healthy) mesalibre-web-2=Up 5 minutes (healthy) 
+21:30:12  Resumen de la sonda: {"healthz":{"muestras":98,"disponibilidad_pct":100.0,"interrupciones":0,"interrupcion_mas_larga_s":0,"desde_s":null,"hasta_s":null,"codigos":{"200":98}},"readyz":{"muestras":98,"disponibilidad_pct":67.35,"interrupciones":1,"interrupcion_mas_larga_s":33.6,"desde_s":15.9,"hasta_s":49.5,"codigos":{"200":66,"503":32}},"api":{"muestras":98,"disponibilidad_pct":68.37,"interrupciones":1,"interrupcion_mas_larga_s":31.2,"desde_s":15.9,"hasta_s":47.1,"codigos":{"200":67,"503":31}}}

@@ -1,0 +1,30 @@
+{
+  "slo": {
+    "disponibilidad_pct": 99.5,
+    "bajo_300ms_pct": 95.0
+  },
+  "peticiones": 642,
+  "errores_5xx": 47,
+  "disponibilidad_pct": 92.679,
+  "slo_disponibilidad_ok": false,
+  "bajo_300ms_pct": 97.2,
+  "slo_latencia_ok": true,
+  "p95_ms": 35.0,
+  "p99_ms": 579.0,
+  "presupuesto_error_consumido_pct": 1464.2,
+  "codigos": {
+    "200": 584,
+    "201": 8,
+    "301": 1,
+    "401": 2,
+    "502": 16,
+    "503": 31
+  },
+  "por_replica": {
+    "-": 1,
+    "172.18.0.4:8000": 312,
+    "172.18.0.3:8000": 102,
+    "django": 16,
+    "172.18.0.5:8000": 211
+  }
+}
