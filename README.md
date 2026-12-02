@@ -2,8 +2,13 @@
 
 Sistema de reserva de cupos de almuerzo con **lista de espera y reasignación
 automática de cupos**. Proyecto 5 · Informática I · Especialización en
-Ingeniería de Software. La decisión de arquitectura está documentada en
-[`ADR_0001_Reasignacion_de_cupos.docx`](ADR_0001_Reasignacion_de_cupos.docx).
+Ingeniería de Software. Las decisiones de arquitectura están en
+[`docs/adr/`](docs/adr/README.md):
+[ADR 0001 — Reasignación de cupos](docs/adr/ADR_0001_reasignacion_de_cupos.md)
+(v1.0, con diagramas C4, secuencia UML y despliegue) y
+[ADR 0002 — API REST con DRF y OpenAPI](docs/adr/ADR_0002_api_rest_drf_openapi.md).
+El archivo [`ADR_0001_Reasignacion_de_cupos.docx`](ADR_0001_Reasignacion_de_cupos.docx)
+es el borrador 0.1 histórico.
 
 ## Decisión de arquitectura (ADR 0001)
 
@@ -81,9 +86,10 @@ Los valores del tablero (entregados, pendientes, cupos libres, orden de espera)
 | `ENTREGADA` | Retirar | sin cambios | idempotente |
 
 El orden de espera es `ORDER BY solicitada_en, id` (determinista; el `id` rompe
-empates). Reglas pendientes de confirmar (sección 7.3 del ADR): cierre del turno
-con personas en espera → `EXPIRADA`, cancelación solo por el estudiante, volver a
-pedir tras cancelar (permitido), y solicitar en un turno pasado (no permitido).
+empates). Reglas confirmadas (ADR 0001 §7.3): al cerrar el turno, quienes siguen
+en espera pasan a `EXPIRADA`; solo el estudiante titular cancela su reserva;
+volver a pedir tras cancelar está permitido (reserva nueva, al final de la fila);
+no se aceptan solicitudes en turnos cerrados o ya iniciados.
 
 ## Roles (grupos de Django)
 
