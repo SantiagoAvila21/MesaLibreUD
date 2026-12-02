@@ -66,6 +66,14 @@
   </div>
   <div class="tab-head-end">
     {% include "reservas/_estado.html" with estado=turno.estado label=turno.get_estado_display grande=True %}
+    {% if turno.estado == "ABIERTO" %}
+      <form method="post" action="{% url 'personal_cerrar_turno' turno.id %}"
+            data-confirm="Al cerrar el turno no se aceptan más solicitudes y las {{ espera|length }} persona(s) en espera pasan a EXPIRADA. Las reservas confirmadas siguen pendientes de retiro."
+            data-confirm-title="Cerrar turno" data-confirm-ok="Sí, cerrar">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-lock" aria-hidden="true"></i>Cerrar turno</button>
+      </form>
+    {% endif %}
   </div>
 </header>
 
@@ -90,11 +98,11 @@
 
 <section class="card global" aria-label="Ocupación global">
   <div class="meter{% if cupos_libres <= 0 %} is-full{% endif %}" role="meter" aria-label="Ocupación del turno"
-       aria-valuemin="0" aria-valuemax="{{ turno.cupos_totales }}" aria-valuenow="{{ turno.ocupados }}">
-    <span style="width: {% widthratio turno.ocupados turno.cupos_totales 100 %}%"></span>
+       aria-valuemin="0" aria-valuemax="{{ turno.cupos_totales }}" aria-valuenow="{{ ocupados }}">
+    <span style="width: {% widthratio ocupados turno.cupos_totales 100 %}%"></span>
   </div>
   <p class="meter-label">
-    <span>{{ turno.ocupados }} de {{ turno.cupos_totales }} ocupados</span>
+    <span>{{ ocupados }} de {{ turno.cupos_totales }} ocupados</span>
     {% if cumple_invariante %}
       <span class="invariante ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Invariante (entregados + pendientes ≤ cupos) se cumple</span>
     {% else %}

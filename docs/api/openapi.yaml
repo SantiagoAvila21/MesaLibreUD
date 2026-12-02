@@ -1,0 +1,894 @@
+openapi: 3.0.3
+info:
+  title: MesaLibreUD API
+  version: 1.0.0
+  description: 'Reservas de almuerzos del comedor universitario: turnos, solicitudes,
+    lista de espera con reasignación (ADR 0001) y retiros.'
+paths:
+  /api/v1/auth/token/:
+    post:
+      operationId: auth_token_create
+      description: POST usuario/contraseña -> token. Limitado por tasa (scope `auth`).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuthTokenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AuthTokenRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthTokenRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthToken'
+          description: ''
+  /api/v1/reservas/:
+    get:
+      operationId: reservas_list
+      summary: Mis reservas (Estudiante)
+      tags:
+      - reservas
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reserva'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+  /api/v1/reservas/{id}/:
+    get:
+      operationId: reservas_retrieve
+      summary: Estado e historial de una reserva propia (Estudiante)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este reserva.
+        required: true
+      tags:
+      - reservas
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservaDetalle'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+  /api/v1/reservas/{id}/cancelar/:
+    post:
+      operationId: reservas_cancelar_create
+      description: 'CONFIRMADA: se cancela y el cupo pasa al primero en espera en
+        la misma transacción. EN_ESPERA: se cancela sin reasignar. CANCELADA: 200
+        idempotente sin cambios. ENTREGADA/EXPIRADA: 409.'
+      summary: Cancelar una reserva propia (Estudiante titular)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este reserva.
+        required: true
+      tags:
+      - reservas
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reserva'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Estado incompatible con la operación.
+  /api/v1/reservas/{id}/retiro/:
+    post:
+      operationId: reservas_retiro_create
+      description: 'Idempotente: repetirlo devuelve 200 sin sumar entregas. Solo reservas
+        CONFIRMADA.'
+      summary: Registrar retiro (Personal)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este reserva.
+        required: true
+      tags:
+      - reservas
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reserva'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Estado incompatible con la operación.
+  /api/v1/turnos/:
+    get:
+      operationId: turnos_list
+      summary: Listar turnos
+      parameters:
+      - in: query
+        name: estado
+        schema:
+          type: string
+          enum:
+          - ABIERTO
+          - CERRADO
+      tags:
+      - turnos
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Turno'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+    post:
+      operationId: turnos_create
+      summary: Crear turno (Administrador)
+      tags:
+      - turnos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnoCrearRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TurnoCrearRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TurnoCrearRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turno'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos inválidos.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+  /api/v1/turnos/{id}/:
+    get:
+      operationId: turnos_retrieve
+      summary: Consultar un turno
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este turno.
+        required: true
+      tags:
+      - turnos
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turno'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+  /api/v1/turnos/{id}/cerrar/:
+    post:
+      operationId: turnos_cerrar_create
+      description: Idempotente. Las reservas EN_ESPERA pasan a EXPIRADA; las confirmadas
+        siguen retirables.
+      summary: Cerrar el turno (Personal / Administrador)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este turno.
+        required: true
+      tags:
+      - turnos
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cierre'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+  /api/v1/turnos/{id}/solicitudes/:
+    post:
+      operationId: turnos_solicitudes_create
+      description: 'Confirma la reserva si hay cupo libre; si no, la pone EN_ESPERA
+        al final de la fila (orden: solicitada_en, id). Máximo una solicitud activa
+        por turno.'
+      summary: Solicitar cupo en el turno (Estudiante)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este turno.
+        required: true
+      tags:
+      - turnos
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reserva'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Estado incompatible con la operación.
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Turno cerrado o ya iniciado.
+  /api/v1/turnos/{id}/tablero/:
+    get:
+      operationId: turnos_tablero_retrieve
+      summary: Tablero del turno (Personal / Administrador)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este turno.
+        required: true
+      tags:
+      - turnos
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tablero'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o token inválido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El rol no permite la acción.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No existe o no pertenece al solicitante.
+components:
+  schemas:
+    AuthToken:
+      type: object
+      properties:
+        token:
+          type: string
+          readOnly: true
+      required:
+      - token
+    AuthTokenRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+          title: Nombre de usuario
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          title: Contraseña
+      required:
+      - password
+      - username
+    Cierre:
+      type: object
+      properties:
+        turno:
+          $ref: '#/components/schemas/TurnoResumen'
+        expiradas:
+          type: integer
+          description: Reservas EN_ESPERA que pasaron a EXPIRADA.
+      required:
+      - expiradas
+      - turno
+    Error:
+      type: object
+      properties:
+        codigo:
+          type: string
+          description: Código estable del error, p. ej. `conflicto`.
+        detalle:
+          type: string
+          description: Mensaje legible.
+        reserva_id:
+          type: integer
+          description: 'En un 409 por solicitud duplicada: la reserva activa.'
+        errores:
+          type: object
+          additionalProperties: {}
+          description: Errores por campo (400).
+      required:
+      - codigo
+      - detalle
+    EstadoReservaEnum:
+      enum:
+      - EN_ESPERA
+      - CONFIRMADA
+      - ENTREGADA
+      - CANCELADA
+      - EXPIRADA
+      type: string
+      description: |-
+        * `EN_ESPERA` - En espera
+        * `CONFIRMADA` - Confirmada
+        * `ENTREGADA` - Entregada
+        * `CANCELADA` - Cancelada
+        * `EXPIRADA` - Expirada
+    EstadoTurnoEnum:
+      enum:
+      - ABIERTO
+      - CERRADO
+      type: string
+      description: |-
+        * `ABIERTO` - Abierto
+        * `CERRADO` - Cerrado
+    Estudiante:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        codigo:
+          type: string
+          description: Código estudiantil único.
+          maxLength: 32
+        nombre:
+          type: string
+          maxLength: 255
+      required:
+      - codigo
+      - id
+      - nombre
+    Evento:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoEventoEnum'
+        ocurrido_en:
+          type: string
+          format: date-time
+        reserva_relacionada:
+          type: integer
+          readOnly: true
+      required:
+      - ocurrido_en
+      - reserva_relacionada
+      - tipo
+    FilaEntrega:
+      type: object
+      properties:
+        reserva_id:
+          type: integer
+        estudiante:
+          $ref: '#/components/schemas/Estudiante'
+        entregada_en:
+          type: string
+          format: date-time
+      required:
+      - entregada_en
+      - estudiante
+      - reserva_id
+    FilaEspera:
+      type: object
+      properties:
+        posicion:
+          type: integer
+        reserva_id:
+          type: integer
+        estudiante:
+          $ref: '#/components/schemas/Estudiante'
+        solicitada_en:
+          type: string
+          format: date-time
+      required:
+      - estudiante
+      - posicion
+      - reserva_id
+      - solicitada_en
+    FilaPendiente:
+      type: object
+      properties:
+        reserva_id:
+          type: integer
+        estudiante:
+          $ref: '#/components/schemas/Estudiante'
+        confirmada_en:
+          type: string
+          format: date-time
+      required:
+      - confirmada_en
+      - estudiante
+      - reserva_id
+    FilaReasignacion:
+      type: object
+      properties:
+        reserva_id:
+          type: integer
+        estudiante:
+          $ref: '#/components/schemas/Estudiante'
+        cupo_liberado_por_reserva:
+          type: integer
+          nullable: true
+        cupo_liberado_por:
+          allOf:
+          - $ref: '#/components/schemas/Estudiante'
+          nullable: true
+        ocurrido_en:
+          type: string
+          format: date-time
+      required:
+      - cupo_liberado_por
+      - cupo_liberado_por_reserva
+      - estudiante
+      - ocurrido_en
+      - reserva_id
+    Reserva:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        turno:
+          allOf:
+          - $ref: '#/components/schemas/TurnoResumen'
+          readOnly: true
+        estudiante:
+          allOf:
+          - $ref: '#/components/schemas/Estudiante'
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoReservaEnum'
+          default: EN_ESPERA
+        solicitada_en:
+          type: string
+          format: date-time
+          description: Instante en que se solicitó (desempate).
+        confirmada_en:
+          type: string
+          format: date-time
+          nullable: true
+        posicion_en_espera:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Puesto en la lista de espera (1 = siguiente); null si no está
+            en espera.
+      required:
+      - estudiante
+      - id
+      - posicion_en_espera
+      - solicitada_en
+      - turno
+    ReservaDetalle:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        turno:
+          allOf:
+          - $ref: '#/components/schemas/TurnoResumen'
+          readOnly: true
+        estudiante:
+          allOf:
+          - $ref: '#/components/schemas/Estudiante'
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoReservaEnum'
+          default: EN_ESPERA
+        solicitada_en:
+          type: string
+          format: date-time
+          description: Instante en que se solicitó (desempate).
+        confirmada_en:
+          type: string
+          format: date-time
+          nullable: true
+        posicion_en_espera:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Puesto en la lista de espera (1 = siguiente); null si no está
+            en espera.
+        historial:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evento'
+          readOnly: true
+      required:
+      - estudiante
+      - historial
+      - id
+      - posicion_en_espera
+      - solicitada_en
+      - turno
+    Tablero:
+      type: object
+      properties:
+        turno:
+          $ref: '#/components/schemas/TurnoResumen'
+        cupos_totales:
+          type: integer
+        entregados:
+          type: integer
+        pendientes_retiro:
+          type: integer
+        cupos_libres:
+          type: integer
+        en_espera:
+          type: integer
+        reasignaciones:
+          type: integer
+        cumple_invariante:
+          type: boolean
+          description: entregados + pendientes_retiro <= cupos_totales
+        detalle_entregas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilaEntrega'
+        detalle_pendientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilaPendiente'
+        detalle_espera:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilaEspera'
+        detalle_reasignaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilaReasignacion'
+      required:
+      - cumple_invariante
+      - cupos_libres
+      - cupos_totales
+      - detalle_entregas
+      - detalle_espera
+      - detalle_pendientes
+      - detalle_reasignaciones
+      - en_espera
+      - entregados
+      - pendientes_retiro
+      - reasignaciones
+      - turno
+    TipoEventoEnum:
+      enum:
+      - SOLICITADA
+      - CONFIRMADA
+      - PUESTA_EN_ESPERA
+      - CANCELADA
+      - CUPO_REASIGNADO
+      - ENTREGADA
+      - EXPIRADA
+      type: string
+      description: |-
+        * `SOLICITADA` - Solicitada
+        * `CONFIRMADA` - Confirmada
+        * `PUESTA_EN_ESPERA` - Puesta en espera
+        * `CANCELADA` - Cancelada
+        * `CUPO_REASIGNADO` - Cupo reasignado
+        * `ENTREGADA` - Entregada
+        * `EXPIRADA` - Expirada
+    Turno:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        fecha:
+          type: string
+          format: date
+          description: Fecha del turno (hora de Bogotá).
+        hora:
+          type: string
+          format: time
+          description: Hora del turno (hora de Bogotá).
+        cupos_totales:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Número de almuerzos disponibles.
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoTurnoEnum'
+          readOnly: true
+        inicio:
+          type: string
+          format: date-time
+          readOnly: true
+        admite_solicitudes:
+          type: boolean
+          readOnly: true
+        entregados:
+          type: integer
+          readOnly: true
+        pendientes_retiro:
+          type: integer
+          readOnly: true
+        cupos_libres:
+          type: integer
+          readOnly: true
+        en_espera:
+          type: integer
+          readOnly: true
+        cerrado_en:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Instante en que el personal cerró el turno.
+      required:
+      - admite_solicitudes
+      - cerrado_en
+      - cupos_libres
+      - cupos_totales
+      - en_espera
+      - entregados
+      - estado
+      - fecha
+      - hora
+      - id
+      - inicio
+      - pendientes_retiro
+    TurnoCrearRequest:
+      type: object
+      properties:
+        fecha:
+          type: string
+          format: date
+          description: Fecha del turno (hora de Bogotá).
+        hora:
+          type: string
+          format: time
+          description: Hora del turno (hora de Bogotá).
+        cupos_totales:
+          type: integer
+          maximum: 10000
+          minimum: 1
+      required:
+      - cupos_totales
+      - fecha
+      - hora
+    TurnoResumen:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        fecha:
+          type: string
+          format: date
+          description: Fecha del turno (hora de Bogotá).
+        hora:
+          type: string
+          format: time
+          description: Hora del turno (hora de Bogotá).
+        estado:
+          $ref: '#/components/schemas/EstadoTurnoEnum'
+      required:
+      - fecha
+      - hora
+      - id
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"

@@ -21,7 +21,7 @@ class FlujoFichaTests(BaseReservasTestCase):
         self.assertEqual(camila.estado, EstadoReserva.EN_ESPERA)
 
         # Se cancela la reserva de Ana: Camila recibe el cupo reasignado.
-        services.cancelar_reserva(reserva_id=ana.id)
+        services.cancelar_reserva(reserva_id=ana.id, estudiante_id=self.ana.id)
         ana.refresh_from_db()
         bruno.refresh_from_db()
         camila.refresh_from_db()

@@ -118,18 +118,23 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------
     def _poblar(self):
         ficha, filler = self._crear_estudiantes()
-        turnos = list(
-            Turno.objects.filter(estado=EstadoTurno.ABIERTO).order_by("fecha", "hora")
-        )
+        # Solo turnos que aún admiten solicitudes (abiertos y no iniciados, 7.3).
+        turnos = [
+            t
+            for t in Turno.objects.filter(estado=EstadoTurno.ABIERTO).order_by("fecha", "hora")
+            if t.admite_solicitudes
+        ]
 
         sembrados = 0
+        ficha_hecha = Reserva.objects.filter(estudiante__in=ficha).exists()
         for idx, turno in enumerate(turnos):
             if turno.reservas.exists():
                 continue  # ya poblado, no repetir
 
-            # 1) Ficha: el primer turno de 2 cupos (reproduce el ADR).
-            if idx == 0 and turno.cupos_totales == 2:
+            # 1) Ficha: el primer turno disponible de 2 cupos (reproduce el ADR).
+            if not ficha_hecha and turno.cupos_totales == 2:
                 self._sembrar_ficha(turno, ficha)
+                ficha_hecha = True
                 sembrados += 1
                 continue
 
@@ -161,5 +166,5 @@ class Command(BaseCommand):
         # Ana cancela (Camila recibe el cupo) y Bruno retira.
         ana_r = Reserva.objects.get(turno=turno, estudiante=ana)
         bruno_r = Reserva.objects.get(turno=turno, estudiante=bruno)
-        services.cancelar_reserva(reserva_id=ana_r.id)
+        services.cancelar_reserva(reserva_id=ana_r.id, estudiante_id=ana.id)
         services.registrar_retiro(reserva_id=bruno_r.id)

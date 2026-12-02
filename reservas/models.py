@@ -4,9 +4,12 @@ Entidades: Turno, Estudiante, Reserva, Entrega y EventoReserva (bitácora de
 solo inserción). Los valores del tablero (entregados, pendientes, cupos libres
 y orden de espera) se CALCULAN, no se almacenan (sección 8.1).
 """
+from datetime import datetime
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 class EstadoTurno(models.TextChoices):
@@ -19,7 +22,7 @@ class EstadoReserva(models.TextChoices):
     CONFIRMADA = "CONFIRMADA", "Confirmada"
     ENTREGADA = "ENTREGADA", "Entregada"
     CANCELADA = "CANCELADA", "Cancelada"
-    EXPIRADA = "EXPIRADA", "Expirada"  # Regla pendiente de confirmar (7.3)
+    EXPIRADA = "EXPIRADA", "Expirada"  # En espera al cerrar el turno (ADR 0001, 7.3)
 
 
 class TipoEvento(models.TextChoices):
@@ -56,6 +59,9 @@ class Turno(models.Model):
         max_length=10, choices=EstadoTurno.choices, default=EstadoTurno.ABIERTO
     )
     creado_en = models.DateTimeField(auto_now_add=True)
+    cerrado_en = models.DateTimeField(
+        null=True, blank=True, help_text="Instante en que el personal cerró el turno."
+    )
 
     class Meta:
         ordering = ["fecha", "hora"]
@@ -68,6 +74,22 @@ class Turno(models.Model):
 
     def __str__(self):
         return f"{self.fecha} {self.hora} ({self.get_estado_display()})"
+
+    @property
+    def inicio(self):
+        """Fecha y hora de inicio del turno como datetime consciente (America/Bogota)."""
+        return timezone.make_aware(
+            datetime.combine(self.fecha, self.hora), timezone.get_default_timezone()
+        )
+
+    @property
+    def iniciado(self):
+        """True si la hora de inicio ya pasó: no se aceptan más solicitudes (7.3)."""
+        return self.inicio <= timezone.now()
+
+    @property
+    def admite_solicitudes(self):
+        return self.estado == EstadoTurno.ABIERTO and not self.iniciado
 
     # --- Valores calculados (8.1) -------------------------------------
     @property

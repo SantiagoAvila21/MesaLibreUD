@@ -24,5 +24,8 @@ urlpatterns = [
     # Personal
     path("personal/", views.home_personal, name="personal_home"),
     path("personal/turnos/<int:turno_id>/tablero/", views.tablero, name="personal_tablero"),
+    path(
+        "personal/turnos/<int:turno_id>/cerrar/", views.cerrar_turno, name="personal_cerrar_turno"
+    ),
     path("personal/reservas/<int:reserva_id>/retirar/", views.retirar, name="personal_retirar"),
 ]
