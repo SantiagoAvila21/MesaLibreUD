@@ -3,7 +3,6 @@
 | Campo | Valor |
 |---|---|
 | Estado | **Aceptado** (v1.1) — sustituye al borrador 0.1 (`ADR_0001_Reasignacion_de_cupos.docx`) |
-| Fecha | 2 de diciembre de 2026 (borrador 0.1: 1 de diciembre de 2026) |
 | Proyecto | Proyecto 5 · Grupo 5 · Reservas de almuerzos en el comedor universitario · Informática I |
 | Autores | Santiago Avila Gomez · Santiago Sánchez Moya |
 | Docente | Esteban Hernández, PhD |

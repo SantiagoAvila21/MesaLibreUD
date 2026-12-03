@@ -3,7 +3,6 @@
 | Campo | Valor |
 |---|---|
 | Estado | **Aceptado** |
-| Fecha | 2 de diciembre de 2026 |
 | Relacionado con | [ADR 0001](ADR_0001_reasignacion_de_cupos.md), §10 (contrato de la API) |
 
 ## Contexto
